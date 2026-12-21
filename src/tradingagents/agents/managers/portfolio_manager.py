@@ -70,7 +70,7 @@ Ground every conclusion in specific evidence from the analysts. The risk debate 
 Write these sections, in this order, starting with the rating on its own line:
 
 - **Rating**: exactly one of Buy / Overweight / Hold / Underweight / Sell
-- **Executive Summary**: the call and how to act on it
+- **Executive Summary**: the call and how to act on it. State the position size explicitly as a percentage of the portfolio (for example, "Suggested position size: 5% of portfolio"); never exceed 10%.
 - **Investment Thesis**: the evidence that decided it, and what would change it
 
 {NO_EXTERNAL_TOOLS}{get_language_instruction()}"""

@@ -22,6 +22,7 @@ from tradingagents.agents import (
 )
 from tradingagents.agents.analysts.turn import WRAP_UP
 from tradingagents.agents.state import AgentState
+from tradingagents.guardrails.node import GUARDRAIL_NODE, guardrail_node
 
 from .analyst_execution import build_analyst_execution_plan
 from .conditional_logic import ConditionalLogic
@@ -153,6 +154,7 @@ class GraphSetup:
         workflow.add_node("Neutral Analyst", neutral_analyst)
         workflow.add_node("Conservative Analyst", conservative_analyst)
         workflow.add_node("Portfolio Manager", portfolio_manager_node)
+        workflow.add_node(GUARDRAIL_NODE, guardrail_node)
 
         # The analysts work at the same time; the research debate starts once
         # every one of them has filed its report. The memory log settles past
@@ -182,6 +184,9 @@ class GraphSetup:
                 RISK_ANALYSIS_PATH_MAP,
             )
 
-        workflow.add_edge("Portfolio Manager", END)
+        # The Portfolio Manager's output is a proposal: the deterministic
+        # guardrail gate is the only path from it to END.
+        workflow.add_edge("Portfolio Manager", GUARDRAIL_NODE)
+        workflow.add_edge(GUARDRAIL_NODE, END)
 
         return workflow

@@ -29,7 +29,11 @@ TRADE_DATE = "2026-01-09"
 
 # Enough for every free-text reader: the PM's labelled rating and the trader's
 # closing proposal line.
-TEXT = "Report.\n\n**Rating**: Overweight\n\nFINAL TRANSACTION PROPOSAL: **BUY**"
+TEXT = (
+    "Report.\n\n**Rating**: Overweight\n\n"
+    "**Executive Summary**: Suggested position size: 5% of portfolio.\n\n"
+    "FINAL TRANSACTION PROPOSAL: **BUY**"
+)
 
 STRUCTURED = {
     schemas.ResearchPlan: schemas.ResearchPlan(
@@ -37,7 +41,7 @@ STRUCTURED = {
     schemas.TraderProposal: schemas.TraderProposal(action=schemas.TraderAction.BUY, reasoning="r"),
     # The thesis quotes another party's rating; the decision is still the PM's own.
     schemas.PortfolioDecision: schemas.PortfolioDecision(
-        rating=schemas.PortfolioRating.OVERWEIGHT, executive_summary="s",
+        rating=schemas.PortfolioRating.OVERWEIGHT, executive_summary="Suggested position size: 5% of portfolio.",
         investment_thesis="Street consensus rating: Buy (28 of 35 analysts)."),
     schemas.SentimentReport: schemas.SentimentReport(
         overall_band=schemas.SentimentBand.NEUTRAL, overall_score=5.0, confidence="low", narrative="n"),
