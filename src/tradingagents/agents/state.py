@@ -15,6 +15,11 @@ class InvestDebateState(TypedDict):
     history: Annotated[str, "Conversation history"]
     current_response: Annotated[str, "Latest response"]
     count: Annotated[int, "Length of the current conversation"]
+    cards: Annotated[list[dict], "Structured idea cards emitted by both sides"]
+    rounds: Annotated[list[dict], "Per-round stance signatures and card ids"]
+    converged: Annotated[bool, "Whether the debate converged structurally"]
+    convergence_rounds: Annotated[int | None, "Round index where convergence first held"]
+    termination_reason: Annotated[str, "converged or max_rounds, written by the Research Manager"]
 
 
 # Risk management team state

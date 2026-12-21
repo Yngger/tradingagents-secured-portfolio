@@ -10,13 +10,13 @@ class ConditionalLogic:
         self.max_risk_discuss_rounds = max_risk_discuss_rounds
 
     def should_continue_debate(self, state: AgentState) -> str:
-        """Determine if debate should continue."""
-
-        if (
-            state["investment_debate_state"]["count"] >= 2 * self.max_debate_rounds
-        ):  # max_debate_rounds turns each for bull and bear
+        """Stop on structural convergence or at the round cap, else route the next speaker."""
+        debate = state["investment_debate_state"]
+        if debate.get("converged"):
             return "Research Manager"
-        if state["investment_debate_state"]["current_response"].startswith("Bull"):
+        if self.max_debate_rounds <= 0 or debate["count"] >= 2 * self.max_debate_rounds:
+            return "Research Manager"
+        if debate.get("current_response", "").startswith("Bull"):
             return "Bear Researcher"
         return "Bull Researcher"
 

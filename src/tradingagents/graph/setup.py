@@ -165,7 +165,12 @@ class GraphSetup:
             first_steps.append("Memory Log")
         for node in first_steps:
             workflow.add_edge(START, node)
-        workflow.add_edge(first_steps, "Bull Researcher")
+        debate_start = (
+            "Research Manager"
+            if self.conditional_logic.max_debate_rounds <= 0
+            else "Bull Researcher"
+        )
+        workflow.add_edge(first_steps, debate_start)
 
         # Both research-debate edges share the complete DEBATE_PATH_MAP (#1088).
         for debate_node in ("Bull Researcher", "Bear Researcher"):

@@ -43,6 +43,11 @@ class Propagator:
                     "history": "",
                     "current_response": "",
                     "count": 0,
+                    "cards": [],
+                    "rounds": [],
+                    "converged": False,
+                    "convergence_rounds": None,
+                    "termination_reason": "",
                 }
             ),
             "risk_debate_state": RiskDebateState(

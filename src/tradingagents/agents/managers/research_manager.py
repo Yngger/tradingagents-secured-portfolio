@@ -9,6 +9,7 @@ from tradingagents.agents.structured import (
     bind_structured,
     invoke_structured_or_freetext,
 )
+from tradingagents.debate.cards import card_digest
 
 
 def create_research_manager(llm):
@@ -19,6 +20,8 @@ def create_research_manager(llm):
         history = state["investment_debate_state"].get("history", "")
 
         investment_debate_state = state["investment_debate_state"]
+        cards = investment_debate_state.get("cards", []) or []
+        digest = card_digest(cards)
 
         prompt = f"""As the Research Manager and debate facilitator, your role is to critically evaluate this round of debate and deliver a clear, actionable investment plan for the trader.
 
@@ -36,6 +39,9 @@ def create_research_manager(llm):
 The debate always contains conflicting arguments; deciding which side is stronger is the job, so conflict alone is not a reason to Hold. Commit to the side with the stronger case, sized by how decisively it wins. Choose Hold only when the evidence is still balanced after that weighing, or too thin to support a call; do not manufacture a direction to appear decisive. Weigh the bull and bear cases on their merits, independent of which side spoke first or last.
 
 ---
+
+**Structured idea cards (adjudicate from these cards; cite card ids such as [B1-1] in your rationale):**
+{digest}
 
 **Debate History:**
 {history}
@@ -58,12 +64,26 @@ Write these sections, in this order, starting with the recommendation on its own
             "Research Manager",
         )
 
+        # Validate the debate's termination record: convergence only counts when
+        # a positive round index was recorded; otherwise the cap ended the debate.
+        convergence_rounds = investment_debate_state.get("convergence_rounds")
+        converged = (
+            bool(investment_debate_state.get("converged"))
+            and isinstance(convergence_rounds, int)
+            and convergence_rounds > 0
+        )
+        if not converged:
+            convergence_rounds = None
+        termination_reason = "converged" if converged else "max_rounds"
+
         new_investment_debate_state = {
-            "history": investment_debate_state.get("history", ""),
-            "bear_history": investment_debate_state.get("bear_history", ""),
-            "bull_history": investment_debate_state.get("bull_history", ""),
+            **investment_debate_state,
             "current_response": investment_plan,
-            "count": investment_debate_state["count"],
+            "cards": cards,
+            "rounds": list(investment_debate_state.get("rounds", []) or []),
+            "converged": converged,
+            "convergence_rounds": convergence_rounds,
+            "termination_reason": termination_reason,
         }
 
         return {

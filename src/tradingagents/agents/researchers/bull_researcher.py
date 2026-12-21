@@ -4,6 +4,17 @@ from tradingagents.agents.context import (
     opponent_argument_or_opening,
     report_or_absent,
 )
+from tradingagents.debate.cards import card_digest, parse_idea_cards
+
+_STRUCTURED_DEBATE_INSTRUCTIONS = """
+## Structured idea cards (required)
+
+Follow Osborn's brainstorming rules: defer judgement, pursue quantity, build on the other side's ideas, and combine or improve them. Before your narrative, output one fenced ```json code block containing an array of 1-4 idea cards. Every card must have exactly these fields:
+{"claim": "one-sentence proposal", "evidence": "specific evidence from the reports", "stance": "strong_bull|bull|neutral|bear|strong_bear", "uncertainty": "low|medium|high"}
+Existing idea cards from earlier turns:
+__CARDS__
+After the JSON block, write a short argument that refers to your cards.
+"""
 
 
 def create_bull_researcher(llm):
@@ -28,6 +39,10 @@ def create_bull_researcher(llm):
             else "Asset fundamentals report (may be unavailable for crypto)"
         )
 
+        debate_cards = investment_debate_state.get("cards", []) or []
+        round_number = investment_debate_state["count"] // 2 + 1
+        existing_bull_cards = sum(1 for card in debate_cards if card.get("side") == "bull")
+
         prompt = f"""You are a Bull Analyst advocating for investing in the {target_label}. Your task is to build a strong, evidence-based case emphasizing growth potential, competitive advantages, and positive market indicators. Leverage the provided research and data to address concerns and counter bearish arguments effectively.
 
 Key points to focus on:
@@ -46,18 +61,25 @@ Latest world affairs news: {news_report}
 Conversation history of the debate: {history}
 Last bear argument: {current_response}
 Use this information to deliver a compelling bull argument, refute the bear's concerns, and engage in a dynamic debate that demonstrates the strengths of the bull position.
-""" + get_language_instruction()
+""" + _STRUCTURED_DEBATE_INSTRUCTIONS.replace("__CARDS__", card_digest(debate_cards)) + get_language_instruction()
 
         response = llm.invoke(prompt)
-
-        argument = f"Bull Analyst: {response.content}"
+        cards, narrative = parse_idea_cards(
+            response.content,
+            side="bull",
+            round_number=round_number,
+            existing_count=existing_bull_cards,
+        )
+        argument = f"Bull Analyst: {narrative or 'See structured idea cards.'}"
 
         new_investment_debate_state = {
+            **investment_debate_state,
             "history": history + "\n" + argument,
             "bull_history": bull_history + "\n" + argument,
             "bear_history": investment_debate_state.get("bear_history", ""),
             "current_response": argument,
             "count": investment_debate_state["count"] + 1,
+            "cards": [*debate_cards, *(card.as_dict() for card in cards)],
         }
 
         return {"investment_debate_state": new_investment_debate_state}

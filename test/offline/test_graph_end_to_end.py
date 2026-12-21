@@ -150,6 +150,20 @@ def test_a_full_run_reaches_a_logged_decision(tmp_path, monkeypatch, offline, st
     assert offline == tool_methods
     assert [e["rating"] for e in graph.memory_log.load_entries()] == ["Overweight"]
 
+    # FR-02: the scripted models emit no idea cards, so the debate cannot
+    # converge and terminates at the round cap with a recorded reason.
+    debate = state["investment_debate_state"]
+    assert debate["termination_reason"] == "max_rounds"
+    assert debate["convergence_rounds"] is None
+    assert debate["cards"] == []
+
+    # FR-04: per-call usage is attached to the returned state and self-consistent.
+    usage = state["usage"]
+    assert usage["calls"] >= 1
+    assert usage["total_tokens"] == usage["input_tokens"] + usage["output_tokens"]
+    assert usage["total_tokens"] == sum(record["total_tokens"] for record in usage["per_call"])
+    assert len(usage["per_call"]) == usage["calls"]
+
 
 @pytest.mark.unit
 def test_an_interrupted_run_resumes_from_its_checkpoint(tmp_path, monkeypatch, offline):
