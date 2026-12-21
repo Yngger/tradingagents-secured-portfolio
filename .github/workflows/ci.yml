@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  schema-gate:
+    name: Schema Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install validator dependencies
+        run: pip install pyyaml jsonschema
+      - name: Validate requirements registry
+        run: python scripts/validate_requirements.py
+
+  offline-test-gate:
+    name: Offline Test Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project, dev and API extras
+        run: pip install -e ".[dev,api]"
+      - name: Run offline test suite
+        run: pytest test/offline -q
+
+  static-analysis-gate:
+    name: Static Analysis Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install ruff
+        run: pip install "ruff>=0.17"
+      - name: Ruff check (src and scripts)
+        run: ruff check src/ scripts/
+
+  security-gate:
+    name: Security Gate (SAST, deps, secrets, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Upgrade runner packaging tools (audited by pip-audit)
+        run: python -m pip install --upgrade pip setuptools
+      - name: Install project, dev and API extras
+        run: pip install -e ".[dev,api]"
+      - name: Bandit SAST (fail on medium or higher)
+        run: python -m bandit -r src/tradingagents -ll -q
+      - name: Dependency vulnerability audit
+        run: python scripts/dependency_audit.py
+      - name: Secret scan
+        run: python scripts/secret_scan.py
+      - name: Security and API tests with coverage gate
+        run: >
+          pytest
+          test/offline/test_guardrails.py
+          test/offline/test_security_sanitize.py
+          test/offline/test_security_redact.py
+          test/offline/test_security_audit.py
+          test/offline/test_security_dataflows.py
+          test/offline/test_api_security.py
+          test/offline/test_evaluation_paper.py
+          --cov=tradingagents.guardrails
+          --cov=tradingagents.security
+          --cov=tradingagents.api
+          --cov=tradingagents.evaluation
+          --cov-branch
+          --cov-fail-under=85
+          -q

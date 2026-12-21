@@ -8,6 +8,20 @@ services:
     tty: true
     stdin_open: true
 
+  tradingagents-api:
+    build: .
+    entrypoint: ["tradingagents-api", "--host", "0.0.0.0", "--port", "8000", "--demo"]
+    env_file:
+      - .env
+    environment:
+      - TRADINGAGENTS_AUDIT_LOG_PATH=/home/appuser/.tradingagents/audit.jsonl
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ${TRADINGAGENTS_DATA_DIR:-tradingagents_data}:/home/appuser/.tradingagents
+    profiles:
+      - api
+
   ollama:
     image: ollama/ollama:latest
     volumes:

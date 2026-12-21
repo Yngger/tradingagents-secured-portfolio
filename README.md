@@ -1,0 +1,193 @@
+# TradingAgents — Guarded & Hardened Edition
+
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![License](https://img.shields.io/badge/license-Apache%202.0-green)
+
+A multi-agent stock-analysis system hardened end to end: a deterministic
+guardrail gate in front of LLM decisions, prompt-injection sanitisation for
+untrusted market text, a secure HTTP API with authentication / rate limiting /
+tamper-evident audit, and a reproducible offline evaluation harness.
+
+> **Scope and authorship.** The third-party [TauricResearch/TradingAgents](https://github.com/TauricResearch/TradingAgents)
+> baseline (commit `9fa1196`, Apache-2.0) is vendored unchanged in the first
+> commit — it provides the multi-agent graph, CLI, vendor routing and regression
+> suite. **Every change and addition on top of that baseline in this repository
+> was designed and written by me** (see [`BASELINE.md`](BASELINE.md) for the
+> baseline record): the guardrail package and graph wiring, security controls,
+> HTTP API, paper-portfolio evaluator, tests, CI gates and all documentation.
+
+---
+
+## Highlights
+
+| Area | What I built | Evidence |
+|---|---|---|
+| **Decision guardrails** | Stdlib-only, zero-LLM deterministic gate: canonical rating check (5 tradeable tiers; `REVIEW` / out-of-enum / non-string vetoed), position-size parser with 10% cap and fail-closed ambiguity handling, trade-date validation. Wired as the final graph node `Portfolio Manager → Guardrail Gate → END`. | `src/tradingagents/guardrails/`, `test/offline/test_guardrails.py`, `docs/architecture/adr/001-guardrail-gate.md` |
+| **Prompt-injection defense** | Untrusted news/global-news/insider text is NFKC-normalised, stripped of invisible/bidi characters, dangerous HTML and 13 instruction patterns neutralised, length-capped and data-delimited before reaching the model. Benign text stays byte-identical. | `security/sanitize.py`, wired in `agents/tools.py`, `test_security_sanitize.py` |
+| **Secret handling & audit** | Pattern + sensitive-key redaction before any log/audit/error write; append-only SHA-256 hash-chained audit log (`0600`, `flock`, `fsync`), `/readyz` fails on tamper. | `security/redact.py`, `security/audit.py`, `test_security_redact.py`, `test_security_audit.py` |
+| **Secure API** | FastAPI service (`[api]` extra): hashed constant-time API keys, per-key sliding-window rate limit, pending-job cap, declared + chunked body-size caps, strict validation (path-traversal ticker rejection), owner-scoped jobs with idempotency, security headers on every response, sandboxed report CSP, uniform errors. | `src/tradingagents/api/`, `test_api_security.py`, `docs/architecture/adr/002-secure-api-boundary.md` |
+| **SAST & supply-chain loop** | Triaged 5 Bandit medium findings: switched external XML parsing to `defusedxml`, enforced HTTPS in vendor openers, replaced string-built SQL, reworded one false-positive prompt; added pip-audit annotation wrapper, secret scanner, and fixed 4 dependency findings (soupsieve CVEs + runner setuptools). | `docs/security/security-test-report.md` |
+| **Offline evaluation** | Deterministic paper-portfolio simulator: decisions execute at the next bar open (no lookahead), 10% cap, 5 bps costs, `REVIEW` never traded, metrics for return/CAGR/volatility/Sharpe/drawdown/turnover/hit-rate/benchmark. | `evaluation/paper.py`, `docs/evaluation/`, `test_evaluation_paper.py` |
+| **Verification** | **1,565 offline tests passed** (1 skipped optional extra), **166 tests** for the new modules, **90.10% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        CLI[CLI / Python]
+        HTTP[API client]
+    end
+    HTTP -->|X-API-Key, rate-limited| API[FastAPI service]
+    API -->|background job| G[TradingAgents graph]
+    CLI --> G
+    G -->|tool calls| T[Analyst tools]
+    T -->|sanitised external text| S[security.sanitize]
+    T -->|HTTPS / defused XML| V[Market, news, social, filing vendors]
+    G --> PM[Portfolio Manager<br/>proposal]
+    PM --> DG[Guardrail Gate<br/>GRD-01 rating · GRD-02 sizing · GRD-03 date]
+    DG -->|tradeable| OUT[Reports · memory log · API result]
+    DG -->|vetoed| REV[REVIEW]
+    API --> A[(hash-chained audit.jsonl)]
+    API --> M[/metrics/]
+    PP[Paper-portfolio evaluator] --> R[Evaluation report]
+```
+
+- System design: [`docs/architecture/architecture.md`](docs/architecture/architecture.md)
+- Decision records: ADRs [001](docs/architecture/adr/001-guardrail-gate.md) (guardrail gate), [002](docs/architecture/adr/002-secure-api-boundary.md) (API boundary), [003](docs/architecture/adr/003-audit-and-redaction.md) (audit & redaction), [004](docs/architecture/adr/004-paper-portfolio-evaluation.md) (evaluation)
+- Threat model: [`docs/security/threat-model.md`](docs/security/threat-model.md)
+
+---
+
+## Quick start
+
+Requires Python ≥ 3.11.
+
+```sh
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev,api]"          # core + tests + linters + API extra
+cp .env.example .env                 # provider keys only when running real analyses
+
+pytest test/offline -q               # offline gate: no network, no keys
+```
+
+### Run the secure API (demo mode, no LLM/vendor calls)
+
+```sh
+export TRADINGAGENTS_API_KEYS="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')"
+export TRADINGAGENTS_AUDIT_LOG_PATH="./audit.jsonl"
+tradingagents-api --demo --port 8000
+```
+
+```sh
+KEY="$TRADINGAGENTS_API_KEYS"
+curl -s http://127.0.0.1:8000/healthz
+
+curl -s -X POST http://127.0.0.1:8000/api/v1/analyses \
+  -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: demo-1" \
+  -d '{"ticker":"NVDA","trade_date":"2026-11-19","analysts":["market","news"]}'
+
+curl -s http://127.0.0.1:8000/api/v1/analyses/<job-id> -H "X-API-Key: $KEY"
+curl -s http://127.0.0.1:8000/api/v1/analyses/<job-id>/report -H "X-API-Key: $KEY"
+curl -s http://127.0.0.1:8000/metrics -H "X-API-Key: $KEY"
+```
+
+Without `--demo`, the service runs the real `TradingAgentsGraph` (needs provider
+keys and vendor network access). Settings are documented in `.env.example` and
+`api/config.py`.
+
+### CLI
+
+```sh
+tradingagents                        # interactive multi-agent analysis
+```
+
+### Reproducible evaluation
+
+```sh
+python scripts/run_evaluation.py --demo --bars 252 --seed 42
+```
+
+Latest synthetic demo (`docs/evaluation/results/`): 252 bars, 41 trades,
+2 `REVIEW` decisions blocked, Sharpe 1.34, max drawdown 0.72%, total return
++1.76% vs buy-and-hold +47.94% (a 10% position cap leaves most capital in cash —
+the synthetic demo validates the simulator and is **not** evidence of LLM alpha).
+Real runs use `--prices prices.csv --decisions decisions.json`.
+
+---
+
+## Security posture
+
+| Control | Implementation |
+|---|---|
+| Guardrails (GRD-01..03) | `guardrails/gate.py` + `guardrails/node.py`; final graph node; stdlib-only; fail-closed |
+| Input sanitisation (SEC-01) | `security/sanitize.py`, wired at news / global-news / insider tool boundaries |
+| Secret redaction (SEC-02) | `security/redact.py`; audit and error paths never echo raw keys or token-shaped strings |
+| Tamper-evident audit (SEC-02) | `security/audit.py`; JSONL SHA-256 chain, `0600`, `flock`; `/readyz` verifies |
+| API hardening (SEC-03) | `api/app.py`, `api/config.py`, `api/store.py`, `api/schemas.py`; OWASP API Top 10 mapping in report |
+| Scanner hardening (SEC-04) | HTTPS-only vendor URLs, `defusedxml` for feeds, literal SQL; Bandit medium+ = 0, pip-audit clean, secret scan clean |
+| Reproducible QA (QA-01) | Network blocked for all non-integration tests; new-module branch coverage gate ≥ 85% |
+| Paper evaluation (QA-02) | `evaluation/paper.py` — no lookahead, costs, cap, `REVIEW` blocked |
+| Observability (OBS-01) | Request IDs, Prometheus-style `/metrics`, readiness audit check |
+
+Reports: [`docs/security/security-test-report.md`](docs/security/security-test-report.md) ·
+[`docs/testing/test-strategy.md`](docs/testing/test-strategy.md) ·
+[`docs/process/sdlc.md`](docs/process/sdlc.md)
+
+---
+
+## Repository map
+
+```
+src/tradingagents/
+  guardrails/      deterministic gate + graph node                      ← my code
+  security/        sanitize · redact · hash-chained audit               ← my code
+  api/             hardened FastAPI service (optional [api] extra)      ← my code
+  evaluation/      paper-portfolio simulator + metrics                  ← my code
+  graph/           LangGraph wiring (guardrail node added at the end)
+  agents/          upstream agents + sanitisation and prompt hooks
+  dataflows/       vendor routing; HTTPS/XXE hardening applied
+  memory/          decision log, reflection, settlement
+src/cli/           "tradingagents" CLI (upstream)
+test/offline/      1,565 deterministic tests (upstream 1,399 + 166 new)
+test/live/         integration tests (real key, skipped by default)
+docs/requirements/ 10 requirements (GRD/SEC/QA/OBS) + JSON schema
+docs/architecture/ architecture overview + ADR 001–004
+docs/security/     threat model + security test report
+docs/process/      SDLC and traceability
+docs/testing/      test strategy and measured results
+docs/evaluation/   methodology + reproducible synthetic results
+docs/career/       resume bullets (EN/CN) and interview guide
+scripts/           requirement validator, secret scan, dependency audit, evaluation runner
+```
+
+---
+
+## Tests and CI
+
+```sh
+pytest test/offline -q                 # full offline gate
+ruff check src/ scripts/               # static analysis
+python -m bandit -r src/tradingagents -ll -q
+python scripts/dependency_audit.py     # pip-audit with CI annotations
+python scripts/secret_scan.py
+python scripts/validate_requirements.py
+```
+
+GitHub Actions runs four jobs on every push/PR to `main`:
+**Schema Gate**, **Offline Test Gate**, **Static Analysis Gate**, and
+**Security Gate** (Bandit, pip-audit, secret scan, guardrails/security/API/evaluation
+coverage ≥ 85%).
+
+---
+
+## Attribution and license
+
+Upstream baseline: [TauricResearch/TradingAgents](https://github.com/TauricResearch/TradingAgents)
+at commit `9fa1196fffbcfd9de5146d2dd2869df84ab99838` (see `BASELINE.md`).
+Licensed under the Apache License 2.0 (`LICENSE`), inherited from upstream.
+This is an engineering project, not investment advice.

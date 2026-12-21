@@ -1,0 +1,185 @@
+schema_version: 1
+owner: "Yngger"
+created_at: "2026-12-21"
+baseline: "TauricResearch/TradingAgents at 9fa1196fffbcfd9de5146d2dd2869df84ab99838 (Apache-2.0)"
+context: >
+  Personal engineering edition built on the open-source TradingAgents baseline.
+  Upstream provides the multi-agent analysis graph, vendor routing, CLI and
+  offline regression suite. This registry governs everything added on top: a
+  deterministic guardrail gate in front of LLM decisions, security controls and
+  a hardened HTTP API, reproducible offline evaluation, and observability. A
+  fit criterion states how the work is judged; implementation follows the
+  criterion, not the other way round.
+requirements:
+  - id: GRD-01
+    type: invariant
+    statement: >
+      Every final decision shall pass a deterministic rating check before any
+      downstream consumer reads it. Only the five canonical tradeable ratings
+      (Buy, Overweight, Hold, Underweight, Sell) pass; REVIEW, out-of-enum,
+      missing, empty or non-string values resolve to REVIEW. REVIEW is never a
+      tradeable position, and the guardrail package makes no LLM calls and
+      imports no third-party packages.
+    fit_criterion:
+      metric: "non-canonical values published as tradeable; LLM/third-party imports in guardrails"
+      threshold: "0 non-canonical values pass; 0 model or third-party imports; 100% of negative fixtures resolve to REVIEW"
+      verification: "pytest test/offline/test_guardrails.py (rating cases + AST import scan)"
+    priority: must
+    protects: "upstream rating parser's fail-safe: unparsable decisions are REVIEW, never Hold"
+    verification_tests:
+      - test/offline/test_guardrails.py
+    source: "guardrails/gate.py check_rating"
+
+  - id: GRD-02
+    type: functional
+    statement: >
+      The final decision shall state a single position size as a percentage of
+      the portfolio at or below the configured cap (default 10%). Missing,
+      ambiguous, unparseable, non-positive, leveraged or over-cap sizes resolve
+      to REVIEW. A range is judged by its upper bound, and percentages that
+      describe stop-loss, take-profit, returns or price targets are not read as
+      the position size.
+    fit_criterion:
+      metric: "over-cap/unparseable/ambiguous sizes passing the gate; parsed value of valid fixtures"
+      threshold: "0 invalid sizes pass; valid fixtures parse exactly to their stated percentage"
+      verification: "pytest test/offline/test_guardrails.py position-size cases"
+    priority: must
+    verification_tests:
+      - test/offline/test_guardrails.py
+    source: "guardrails/gate.py check_position_size"
+
+  - id: GRD-03
+    type: functional
+    statement: >
+      The guardrail gate shall be the final node of the analysis graph (Portfolio
+      Manager -> Guardrail Gate -> END), validate that trade_date is a canonical
+      ISO date no later than today (UTC), and publish the guarded rating to
+      final_rating plus the full verdict to guardrail_result so reports and API
+      consumers see REVIEW when blocked.
+    fit_criterion:
+      metric: "edges leaving Portfolio Manager; blocked rating propagation"
+      threshold: "0 edges bypassing the gate; 100% of vetoed runs publish REVIEW in final_rating and reports"
+      verification: "source wiring assertion, node unit tests, report/rating consumer test"
+    priority: must
+    verification_tests:
+      - test/offline/test_graph_end_to_end.py
+      - test/offline/test_guardrails.py
+    source: "graph/setup.py, agents/state.py, guardrails/node.py, reporting.py"
+
+  - id: SEC-01
+    type: security
+    statement: >
+      External text read by analyst agents (news, global news, insider feeds)
+      shall be sanitised deterministically at the data boundary:
+      Unicode-normalised, stripped of invisible/bidirectional control characters,
+      dangerous HTML neutralised, known prompt-injection phrases neutralised and
+      data-delimited, and length-capped. Benign text shall pass through
+      byte-for-byte unchanged.
+    fit_criterion:
+      metric: "attack fixtures neutralised; benign fixtures changed; tool boundary coverage"
+      threshold: "100% of attack fixtures flagged and neutralised; 0 benign fixture bytes changed; news, global news and insider tools sanitised"
+      verification: "pytest test/offline/test_security_sanitize.py"
+    priority: must
+    verification_tests:
+      - test/offline/test_security_sanitize.py
+    source: "security/sanitize.py; agents/tools.py _sanitize_external"
+
+  - id: SEC-02
+    type: security
+    statement: >
+      Credentials shall never reach logs, errors, reports or audit records. Known
+      token formats and sensitive key/value assignments shall be redacted before
+      any write; audit records shall be append-only, owner-readable and
+      hash-chained so edits, deletions or reordering are detectable. API keys
+      shall be kept only as SHA-256 digests/fingerprints and compared in
+      constant time.
+    fit_criterion:
+      metric: "redacted secret fixtures; tamper detection; raw keys persisted"
+      threshold: "100% of token fixtures redacted; edit/delete/reorder/malformed tampering detected; 0 raw keys in audit, responses or logs"
+      verification: "pytest test/offline/test_security_redact.py test/offline/test_security_audit.py test/offline/test_api_security.py"
+    priority: must
+    verification_tests:
+      - test/offline/test_security_redact.py
+      - test/offline/test_security_audit.py
+      - test/offline/test_api_security.py
+    source: "security/redact.py, security/audit.py, api/config.py"
+
+  - id: SEC-03
+    type: security
+    statement: >
+      The HTTP API shall require an API key on every analysis and metrics route,
+      enforce per-key rate limits and pending-job caps, cap request body size for
+      both declared and chunked bodies, validate requests strictly, scope jobs to
+      the creating key, serve HTML reports under a sandboxed CSP, return uniform
+      errors without stack traces, and set security headers on every response
+      including middleware rejections.
+    fit_criterion:
+      metric: "unauthorised successes; over-limit rejections; cross-key reads; header coverage; error leakage"
+      threshold: "0 unauthorised successes; 100% of over-limit requests rejected; 0 cross-key reads; 100% responses carry security headers; 0 secrets or stack traces in error bodies"
+      verification: "pytest test/offline/test_api_security.py; OWASP API Top 10 mapping in docs/security/security-test-report.md"
+    priority: must
+    verification_tests:
+      - test/offline/test_api_security.py
+    source: "api/app.py, api/config.py, api/schemas.py, api/store.py"
+
+  - id: SEC-04
+    type: security
+    statement: >
+      Vendor network and XML boundaries shall reject non-HTTPS URLs and parse
+      external XML with entity expansion disabled. Static analysis (Bandit medium
+      and above), dependency audit (pip-audit) and repository secret scanning
+      shall report no unresolved findings.
+    fit_criterion:
+      metric: "Bandit medium+ findings; pip-audit known vulnerabilities; secret scan hits; XXE/non-HTTPS tests"
+      threshold: "0 Bandit medium+ findings; 0 known dependency vulnerabilities; 0 secret scan hits; XXE and non-HTTPS inputs rejected"
+      verification: "CI security-gate job; pytest test/offline/test_security_dataflows.py"
+    priority: must
+    verification_tests:
+      - test/offline/test_security_dataflows.py
+    source: "dataflows/net.py, vendors/reddit.py, vendors/stocktwits.py, graph/checkpointer.py"
+
+  - id: QA-01
+    type: quality
+    statement: >
+      The full offline test suite shall run with no network and no real
+      credentials, and the new modules (guardrails, security, API, evaluation)
+      shall meet a branch coverage gate in CI.
+    fit_criterion:
+      metric: "offline failures; combined branch coverage of new modules"
+      threshold: "0 failed offline tests; combined branch coverage >= 85%"
+      verification: "CI Offline Test Gate and Security Gate coverage step"
+    priority: must
+    source: "test/conftest.py network block; .github/workflows/ci.yml"
+
+  - id: QA-02
+    type: quality
+    statement: >
+      Rating sequences shall be evaluable with a deterministic paper-portfolio
+      simulator: decisions execute at the next bar open (no lookahead), position
+      size is capped, costs are charged, REVIEW is never traded, and the report
+      exposes return, CAGR, volatility, Sharpe, max drawdown, turnover, hit rate
+      and benchmark comparison.
+    fit_criterion:
+      metric: "execution price vs next open; trades on REVIEW; metric correctness; determinism"
+      threshold: "0 same-bar executions; 0 trades on REVIEW; hand-computed fixtures match exactly; same seed gives identical output"
+      verification: "pytest test/offline/test_evaluation_paper.py; scripts/run_evaluation.py --demo"
+    priority: must
+    verification_tests:
+      - test/offline/test_evaluation_paper.py
+    source: "evaluation/paper.py, scripts/run_evaluation.py"
+
+  - id: OBS-01
+    type: observability
+    statement: >
+      Every API response shall carry a bounded request id; authenticated metrics
+      shall expose request, auth-failure, rate-limit, job and guardrail-failure
+      counters; and the readiness probe shall verify the audit hash chain and
+      return 503 when it is broken.
+    fit_criterion:
+      metric: "request id presence/validation; metrics counters; readiness on tampered audit log"
+      threshold: "100% responses carry a safe request id; counters visible on /metrics; /readyz returns 503 after tampering"
+      verification: "pytest test/offline/test_api_security.py"
+    priority: must
+    verification_tests:
+      - test/offline/test_api_security.py
+    source: "api/app.py, api/metrics.py, security/audit.py"
