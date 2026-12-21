@@ -34,6 +34,7 @@ class RunnerResult:
     decision: str
     executive_summary: str | None = None
     guard_passed: bool | None = None
+    usage: dict | None = None
     report_html: str | None = field(default=None, repr=False)
 
 
@@ -127,6 +128,7 @@ class JobStore:
                 decision=job.result.decision,
                 executive_summary=job.result.executive_summary,
                 guard_passed=job.result.guard_passed,
+                usage=job.result.usage,
             )
         return JobView(
             id=job.id,

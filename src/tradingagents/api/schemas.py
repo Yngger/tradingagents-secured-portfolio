@@ -68,6 +68,7 @@ class AnalysisResult(BaseModel):
     decision: str
     executive_summary: str | None = None
     guard_passed: bool | None = None
+    usage: dict | None = None
 
 
 class JobView(BaseModel):

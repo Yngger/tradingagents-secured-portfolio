@@ -215,6 +215,7 @@ def test_create_poll_report_metrics_and_audit_chain(tmp_path):
         assert finished["result"]["rating"] == "Hold"
         assert finished["result"]["guard_passed"] is True
         assert "Rating: Hold" in finished["result"]["decision"]
+        assert "usage" in finished["result"]
         assert "report_html" not in finished["result"]
 
         report = client.get(f"/api/v1/analyses/{job_id}/report", headers=HEADERS_A)

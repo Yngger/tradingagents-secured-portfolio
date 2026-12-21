@@ -18,6 +18,7 @@ from tradingagents.llm_clients import create_tier_client, tier_provider
 from tradingagents.memory import TradingMemoryLog, settlement
 from tradingagents.memory.reflection import Reflector
 from tradingagents.reporting import write_report_tree
+from tradingagents.telemetry.usage import UsageMeter
 
 from .checkpointer import checkpoint_step, clear_checkpoint, get_checkpointer, thread_id
 from .conditional_logic import ConditionalLogic
@@ -68,7 +69,8 @@ class TradingAgentsGraph:
         """
         self.debug = debug
         self.config = config or DEFAULT_CONFIG
-        self.callbacks = callbacks or []
+        self.callbacks = list(callbacks or [])
+        self.usage_meter = UsageMeter()
 
         set_config(self.config)
 
@@ -382,6 +384,15 @@ class TradingAgentsGraph:
             args.setdefault("config", {}).setdefault("configurable", {})["thread_id"] = checkpoint_thread_id
 
         # None resumes an existing checkpoint; init_agent_state starts fresh (#1249).
+        usage_meter = getattr(self, "usage_meter", None)
+        if usage_meter is not None:
+            usage_meter.reset()
+            config = args.setdefault("config", {})
+            configured = config.get("callbacks")
+            callbacks = list(configured) if isinstance(configured, list) else (
+                [configured] if configured else []
+            )
+            config["callbacks"] = [*callbacks, usage_meter]
         graph_input = self.checkpoint_input(init_agent_state)
         if self.debug:
             # A state repeats the messages before it, so each prints once (#1027).
@@ -396,6 +407,11 @@ class TradingAgentsGraph:
                     final_state.update(state)
         else:
             final_state = self.graph.invoke(graph_input, **args)
+
+        # FR-04: per-call token records and their aggregate are exposed in the
+        # returned state, not only in the CLI display.
+        if usage_meter is not None:
+            final_state["usage"] = usage_meter.summary()
 
         self.record_decision(company_name, trade_date, final_state)
 

@@ -102,11 +102,13 @@ class GraphRunner:
             if html_path.exists():
                 report_html = html_path.read_text(encoding="utf-8")
 
+        usage = final_state.get("usage")
         return RunnerResult(
             rating=rating,
             decision=decision,
             executive_summary=None,
             guard_passed=guard_passed,
+            usage=usage if isinstance(usage, dict) else None,
             report_html=report_html,
         )
 
