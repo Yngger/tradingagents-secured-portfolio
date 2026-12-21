@@ -1,0 +1,14 @@
+HTTP/1.1 200 OK
+date: Mon, 21 Dec 2026 13:18:18 GMT
+server: uvicorn
+content-security-policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox
+x-request-id: e48a12628fd94a279816df44c6531c43
+content-length: 93169
+content-type: text/html; charset=utf-8
+x-content-type-options: nosniff
+x-frame-options: DENY
+referrer-policy: no-referrer
+permissions-policy: accelerometer=(), camera=(), geolocation=(), microphone=()
+cross-origin-opener-policy: same-origin
+cache-control: no-store
+

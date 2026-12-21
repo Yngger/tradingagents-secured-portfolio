@@ -1,0 +1,11 @@
+**Action**: Hold
+
+**Reasoning**: The plan's own evidence supports neither adding nor cutting NVDA ahead of the Q3 FY27 print: business quality is unimpeachable (Q2 FY27 revenue $96,221M, +105.8% YoY, ~75% gross margin held three quarters, operating income +124% to $63,734M, 4.59x current ratio, $127,006M TTM FCF), but the single most important confirming metric broke down — Q2 OCF/NI of 40.3% versus 60%+ history, Q2 FCF margin 22.2% versus 44.8% in FY26 — and an unclassified ~$28.2B increase in non-current liabilities is unexplained, while valuation multiples and insider transactions are simply absent from the dataset and must be treated as unknown rather than neutral. With the next data point setting a very high bar (~$110.7B–$115.5B implied revenue if 17.9% QoQ holds) and the consensus tripwire being a second consecutive sub-60% OCF/NI quarter, the near-term risk/reward is asymmetric against new capital, while the fortress balance sheet means there is no case for forced selling. I therefore carry NVDA at benchmark weight, deploy no new capital into the print, and let the October quarter resolve direction.
+
+**Entry Price**: not provided
+
+**Stop Loss**: not provided
+
+**Position Sizing**: Hold at benchmark/standard allocation weight — no adds, no trims. Cap gross NVDA exposure at standard weight; keep pending adds in reserve and consider put spreads or a collar sized to a standard add tranche, expiring past the October quarter, instead of reducing the underlying. Add only on Q3 FY27 evidence of OCF/revenue >~40%, OCF/NI >~60%, gross margin >=73%, and no new unexplained non-current liability (half tranche first, full tranche on confirmation); cut to roughly half standard weight on any two of: second consecutive OCF/NI <60%, gross margin <73%, non-operating items >~10% of operating income for two quarters, or QoQ revenue growth <~10%. Diligence gating: obtain the 10-Q explanation of the ~$28.2B non-current liability increase plus the missing valuation multiples and Form 4 insider data before sizing above benchmark. Entry and stop-loss levels are omitted — this is a Hold with no transaction to price, and no price-structure data was provided.
+
+FINAL TRANSACTION PROPOSAL: **HOLD**

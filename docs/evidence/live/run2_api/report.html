@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>NVDA 2026-11-19 REVIEW: TradingAgents report</title>
+<style>
+:root {
+  --paper: #fbfbfa; --ink: #1c2126; --muted: #5d6670; --rule: #e2e5e8; --wash: #f2f4f5;
+  --accent: #087a59; --up: #087a59; --down: #b4372f; --level: #5d6670; --edge: #d3d8dc; --mark: #878f97;
+  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #131a1f; --ink: #e4e8eb; --muted: #9aa6af; --rule: #263239; --wash: #1a242a;
+    --accent: #14c290; --up: #14c290; --down: #ef6f63; --level: #9aa6af; --edge: #3d4c55; --mark: #66737c;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .masthead .logo [stroke="#363636"] { stroke: var(--muted); }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 17px/1.62 var(--serif); font-kerning: normal;
+}
+.page { max-width: 46rem; margin: 0 auto; padding: 3.5rem 1.5rem 6rem; }
+main h2, main h3 { scroll-margin-top: 1rem; }
+a { color: var(--accent); text-underline-offset: 0.15em; }
+h1, h2, h3, h4 { text-wrap: balance; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.masthead { padding-bottom: 1.75rem; border-bottom: 1px solid var(--rule); }
+/* The logo leads at the top left, where readers look for it, 24px tall (the usual
+   on-screen floor for a wordmark) with at least its height clear below. */
+.masthead .logo { display: block; width: fit-content; margin: 0 0 2.25rem; }
+.masthead .logo svg { display: block; height: 1.5rem; width: auto; }
+.masthead h1 {
+  margin: 0; font: 600 2.6rem/1.1 var(--sans); letter-spacing: -0.02em;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.5em;
+}
+.masthead .rating { font-weight: 500; }
+.rating.up { color: var(--up); } .rating.down { color: var(--down); } .rating.level { color: var(--level); }
+.rating.review { color: var(--muted); font-style: italic; }
+.masthead .date { margin: 0.55rem 0 1.5rem; font: 1rem/1.4 var(--sans); color: var(--muted); }
+.run { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.45rem 1.25rem;
+  font: 0.85rem/1.5 var(--sans); }
+.run > div { display: contents; }
+.run dt { color: var(--muted); }
+.run dd { margin: 0; overflow-wrap: anywhere; }
+.run .note dd { color: var(--down); }
+.field { display: inline-block; margin: 0 0.15rem 0.15rem 0; padding: 0 0.4rem; border: 1px solid var(--edge);
+  border-radius: 4px; background: var(--wash); font: 0.8rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.run .group { display: inline-block; margin-right: 0.9rem; white-space: nowrap; }
+.run .group > .name { color: var(--muted); margin-right: 0.3rem; }
+.run .then { color: var(--muted); margin: 0 0.2rem; }
+
+/* The sections: listed under the header on narrow screens. On wide ones, a
+   quiet rail centred on the left edge (numerals for the sections, short bars
+   for their agents) that opens into the full list when pointed at or focused. */
+.contents { margin: 2.25rem 0 0; font: 0.9rem/1.45 var(--sans); }
+.contents ul { margin: 0; padding: 0; list-style: none; }
+.contents > ul > li { margin: 0 0 0.75rem; }
+.contents ul ul { margin-top: 0.2rem; padding-left: 1.6rem; font-size: 0.85rem; }
+.contents ul ul li { margin: 0.1rem 0; }
+.contents a { display: flex; align-items: center; gap: 0.6rem; color: var(--muted); text-decoration: none; }
+.contents > ul > li > a { color: var(--ink); }
+.contents .num { min-width: 1.6rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.contents .bar { display: none; }
+.contents a:hover .label, .contents a:focus-visible .label { color: var(--accent); text-decoration: underline; }
+.to-top { position: fixed; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom));
+  padding: 0.25rem 0.6rem; border: 1px solid var(--edge); border-radius: 4px; background: var(--paper);
+  color: var(--muted); font: 0.8rem/1.4 var(--sans); text-decoration: none; }
+
+@media (min-width: 60rem) {
+  .contents { position: fixed; left: 1rem; top: 50%; transform: translateY(-50%); z-index: 1;
+    max-height: 86vh; overflow-y: auto; overscroll-behavior: contain; margin: 0;
+    padding: 0.7rem 0.9rem; border: 1px solid transparent; border-radius: 6px;
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s; }
+  .contents > ul > li { margin: 0 0 0.35rem; }
+  .contents ul ul { margin-top: 0; padding-left: 0; }
+  .contents ul ul li { margin: 0; }
+  /* Marks reach 3:1 contrast and rows 24px, the WCAG 2.2 floors for a control's
+     visual cue and its pointer target. */
+  .contents a { min-height: 1.5rem; }
+  .contents .num { min-width: 1.4rem; }
+  .contents .bar { display: block; flex: none; width: 1.25rem; height: 2px; margin-left: 0.2rem;
+    border-radius: 1px; background: var(--mark); }
+  .contents .label { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+    transition: opacity 0.15s, max-width 0.2s; }
+  .contents:hover, .contents:focus-within { background: var(--paper); border-color: var(--rule);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.08); }
+  .contents:hover .label, .contents:focus-within .label { max-width: 18rem; opacity: 1; }
+  .contents a:hover .bar, .contents a:focus-visible .bar { background: var(--accent); }
+  .to-top { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contents, .contents .label { transition: none; }
+}
+
+/* The maker's credit: one quiet line at the foot. */
+.credit { margin-top: 4.5rem; padding-top: 1.25rem; border-top: 1px solid var(--rule);
+  color: var(--muted); font: 0.8rem/1.4 var(--sans); }
+.credit a { color: inherit; text-decoration: none; }
+.credit a.brand { color: var(--accent); }
+.credit a:hover, .credit a:focus-visible { text-decoration: underline; }
+
+/* Three levels of separation: the five groups, the agents within a group, and
+   breaks an agent draws inside its own text. */
+main h2 {
+  margin: 4.5rem 0 0.25rem; padding-top: 1.5rem; border-top: 2px solid var(--ink);
+  font: 600 1.45rem/1.3 var(--sans); letter-spacing: -0.01em;
+}
+main section:first-child h2 { margin-top: 3rem; }
+main h3 { margin: 2.75rem 0 0.75rem; padding-top: 1.1rem; border-top: 1px solid var(--rule);
+  font: 600 1.15rem/1.35 var(--sans); color: var(--accent); }
+main h2 + h3 { margin-top: 1.25rem; padding-top: 0; border-top: 0; }
+main h4, main h5, main h6 { margin: 1.75rem 0 0.5rem; font: 600 1rem/1.4 var(--sans); }
+main h5, main h6 { color: var(--muted); }
+main p, main ul, main ol { margin: 0 0 1rem; }
+main li { margin: 0.25rem 0; }
+main strong { font-weight: 650; }
+main blockquote { margin: 1.25rem 0; padding: 0.1rem 0 0.1rem 1rem; border-left: 3px solid var(--rule);
+  color: var(--muted); }
+main code { font: 0.88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--wash); padding: 0.1em 0.3em; border-radius: 3px; }
+main pre { background: var(--wash); padding: 0.9rem 1rem; border-radius: 4px; overflow-x: auto; }
+main pre code { background: none; padding: 0; }
+main hr { width: 3rem; margin: 2rem auto; border: 0; border-top: 1px solid var(--rule); }
+
+.table { overflow-x: auto; margin: 0 0 1.25rem; }
+table { border-collapse: collapse; width: 100%; font: 0.86rem/1.45 var(--sans);
+  font-variant-numeric: tabular-nums; }
+th, td { padding: 0.45rem 0.7rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
+th { font-weight: 600; border-bottom-color: var(--muted); }
+tbody tr:last-child td { border-bottom: 0; }
+
+@media (max-width: 34rem) {
+  body { font-size: 16px; }
+  .page { padding: 2rem 1rem 3rem; }
+  .masthead h1 { font-size: 2rem; }
+  .masthead .logo svg { height: 1.25rem; }
+  .run { grid-template-columns: 1fr; gap: 0 0; }
+  .run dd { margin-bottom: 0.45rem; }
+  .run .group { white-space: normal; }
+}
+@media print {
+  :root { --paper: #fff; --ink: #000; --muted: #444; --rule: #bbb; --accent: #000; --wash: #f2f2f2;
+    --edge: #bbb; --up: #087a59; --down: #b4372f; --level: #444; }
+  body { font-size: 11pt; }
+  .table { overflow: visible; }
+  .page { max-width: none; padding: 0; }
+  .contents, .to-top { display: none; }
+  main h2 { break-before: page; border-top: 0; margin-top: 0; }
+  main section:first-child h2 { break-before: auto; }
+  main h3, main h4 { break-after: avoid; }
+  a { color: inherit; text-decoration: none; }
+  table { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="page" id="top">
+<header class="masthead">
+<a class="logo" href="https://tauric.ai" rel="noopener" aria-label="Tauric Research"><svg width="993" height="115" viewBox="0 0 993 115" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M189.86 95.0459V37.9779H165.924V29.9259H223.74V37.9779H199.804V95.0459H189.86ZM251.026 46.4259C256.071 46.4259 260.178 47.0272 263.345 48.2299C266.514 49.4032 268.89 51.3686 270.474 54.1259C272.058 56.8832 272.85 60.6379 272.85 65.3899V95.0459H264.666L263.961 89.8979H263.434C261.644 91.7752 259.386 93.2419 256.657 94.2979C253.929 95.3246 251.025 95.8379 247.946 95.8379C244.426 95.8379 241.419 95.2952 238.925 94.2099C236.432 93.0952 234.54 91.5406 233.249 89.5459C231.959 87.5512 231.313 85.2046 231.313 82.5059C231.313 78.2526 232.897 74.9672 236.065 72.6499C239.263 70.3032 244.337 68.8219 251.29 68.2059L263.258 67.0179V64.7299C263.258 61.9139 262.774 59.7139 261.806 58.1299C260.838 56.5459 259.371 55.4312 257.406 54.7859C255.47 54.1406 252.888 53.8179 249.662 53.8179C247.432 53.8179 245.012 54.0086 242.401 54.3899C239.82 54.7712 237.341 55.3432 234.965 56.1059V48.8019C237.312 48.0392 239.908 47.4526 242.754 47.0419C245.628 46.6312 248.386 46.4259 251.026 46.4259ZM250.541 89.0619C252.888 89.0619 255.162 88.6512 257.362 87.8299C259.562 86.9792 261.527 85.7179 263.258 84.0459V72.8259L252.038 73.9259C248.136 74.3659 245.35 75.2166 243.678 76.4779C242.005 77.7099 241.169 79.4699 241.169 81.7579C241.169 84.0752 241.947 85.8792 243.501 87.1699C245.056 88.4312 247.403 89.0619 250.541 89.0619ZM313.339 95.8379C307.59 95.8379 303.087 94.2979 299.831 91.2179C296.575 88.1086 294.947 83.2686 294.947 76.6979V47.1739H304.715V76.1699C304.715 80.1886 305.624 83.0779 307.443 84.8379C309.291 86.5979 311.916 87.4779 315.319 87.4779C317.871 87.4779 320.379 86.9939 322.843 86.0259C325.336 85.0286 327.492 83.5766 329.311 81.6699V47.1739H339.079V95.0459H330.983L330.367 89.9419H329.883C327.624 91.8486 325.072 93.3152 322.227 94.3419C319.382 95.3392 316.419 95.8379 313.339 95.8379ZM362.371 47.1739H370.423L371.171 53.2899H371.743C373.474 51.2072 375.703 49.5792 378.431 48.4059C381.188 47.2326 384.063 46.6459 387.055 46.6459C388.756 46.6459 390.355 46.7926 391.851 47.0859V55.8419C390.414 55.5779 388.654 55.4459 386.571 55.4459C383.99 55.4459 381.364 55.9446 378.695 56.9419C376.026 57.9392 373.84 59.4206 372.139 61.3859V95.0459H362.371V47.1739ZM409.069 95.0459V47.1739H418.837V95.0459H409.069ZM413.953 37.8459C411.871 37.8459 410.287 37.3912 409.201 36.4819C408.145 35.5726 407.617 34.2672 407.617 32.5659C407.617 30.8352 408.145 29.5152 409.201 28.6059C410.287 27.6672 411.871 27.1979 413.953 27.1979C416.036 27.1979 417.605 27.6672 418.661 28.6059C419.747 29.5152 420.289 30.8352 420.289 32.5659C420.289 34.2672 419.747 35.5726 418.661 36.4819C417.605 37.3912 416.036 37.8459 413.953 37.8459ZM464.85 95.9259C456.607 95.9259 450.315 93.8432 445.974 89.6779C441.662 85.5126 439.506 79.3526 439.506 71.1979C439.506 63.0139 441.779 56.8392 446.326 52.6739C450.902 48.5086 457.575 46.4259 466.346 46.4259C470.716 46.4259 474.735 46.9246 478.402 47.9219V55.7099C476.378 55.2406 474.486 54.8886 472.726 54.6539C470.966 54.4192 469.118 54.3019 467.182 54.3019C461.168 54.3019 456.71 55.6512 453.806 58.3499C450.931 61.0486 449.494 65.2872 449.494 71.0659C449.494 76.8739 450.858 81.1566 453.586 83.9139C456.343 86.6712 460.42 88.0499 465.818 88.0499C467.695 88.0499 469.616 87.8886 471.582 87.5659C473.547 87.2139 475.82 86.6712 478.402 85.9379V93.7259C474.236 95.1926 469.719 95.9259 464.85 95.9259ZM574.428 95.0459L553.704 69.0859C553.176 69.1152 552.37 69.1299 551.284 69.1299C548.38 69.1299 544.978 68.9832 541.076 68.6899V95.0459H531.308V31.4659C537.967 29.9699 544.846 29.2219 551.944 29.2219C561.595 29.2219 568.752 30.8059 573.416 33.9739C578.08 37.1126 580.412 42.1286 580.412 49.0219C580.412 54.0086 579.004 58.0859 576.188 61.2539C573.402 64.4219 569.266 66.6366 563.78 67.8979L585.648 95.0459H574.428ZM541.076 61.2099C543.071 61.4152 544.816 61.5619 546.312 61.6499C547.838 61.7379 549.627 61.7819 551.68 61.7819C558.427 61.7819 563.34 60.7699 566.42 58.7459C569.5 56.6926 571.04 53.4952 571.04 49.1539C571.04 46.0739 570.395 43.6099 569.104 41.7619C567.843 39.9139 565.863 38.5792 563.164 37.7579C560.495 36.9366 556.975 36.5259 552.604 36.5259C550.404 36.5259 548.424 36.6139 546.664 36.7899C544.904 36.9659 543.042 37.2299 541.076 37.5819V61.2099ZM642.947 74.0139H608.231C608.407 77.4752 609.155 80.2766 610.475 82.4179C611.795 84.5299 613.775 86.0846 616.415 87.0819C619.055 88.0792 622.443 88.5779 626.579 88.5779C630.686 88.5779 635.233 87.9472 640.219 86.6859V93.9459C635.027 95.2659 630.026 95.9259 625.215 95.9259C616.298 95.9259 609.61 93.9166 605.151 89.8979C600.722 85.8499 598.507 79.6166 598.507 71.1979C598.507 65.9179 599.402 61.4299 601.191 57.7339C602.981 54.0379 605.562 51.2366 608.935 49.3299C612.338 47.3939 616.43 46.4259 621.211 46.4259C628.251 46.4259 633.634 48.5819 637.359 52.8939C641.085 57.1766 642.947 63.3659 642.947 71.4619V74.0139ZM621.079 52.8939C616.973 52.8939 613.834 54.1406 611.663 56.6339C609.493 59.0979 608.334 62.9259 608.187 68.1179H633.751C633.634 62.9259 632.519 59.0979 630.407 56.6339C628.295 54.1406 625.186 52.8939 621.079 52.8939ZM677.365 95.9259C671.352 95.9259 665.896 95.2219 660.997 93.8139V86.7299C666.248 88.1966 671.718 88.9299 677.409 88.9299C681.809 88.9299 684.977 88.3432 686.913 87.1699C688.849 85.9672 689.817 84.2219 689.817 81.9339C689.817 80.7019 689.597 79.6899 689.157 78.8979C688.717 78.0766 687.969 77.4019 686.913 76.8739C685.857 76.3166 684.405 75.8912 682.557 75.5979L674.065 74.2779C669.137 73.4859 665.573 71.9899 663.373 69.7899C661.202 67.5899 660.117 64.6419 660.117 60.9459C660.117 56.4579 661.965 52.9232 665.661 50.3419C669.386 47.7312 675.062 46.4259 682.689 46.4259C685.094 46.4259 687.485 46.5872 689.861 46.9099C692.266 47.2032 694.481 47.6432 696.505 48.2299V55.2699C692.046 54.0379 687.456 53.4219 682.733 53.4219C677.893 53.4219 674.476 54.0526 672.481 55.3139C670.486 56.5752 669.489 58.3206 669.489 60.5499C669.489 62.2219 670.002 63.5859 671.029 64.6419C672.056 65.6686 673.889 66.4166 676.529 66.8859L685.021 68.2059C689.92 68.9686 693.513 70.3766 695.801 72.4299C698.089 74.4832 699.233 77.4606 699.233 81.3619C699.233 84.3832 698.412 86.9792 696.769 89.1499C695.156 91.3206 692.706 92.9926 689.421 94.1659C686.165 95.3392 682.146 95.9259 677.365 95.9259ZM760.579 74.0139H725.863C726.039 77.4752 726.787 80.2766 728.107 82.4179C729.427 84.5299 731.407 86.0846 734.047 87.0819C736.687 88.0792 740.075 88.5779 744.211 88.5779C748.317 88.5779 752.864 87.9472 757.851 86.6859V93.9459C752.659 95.2659 747.657 95.9259 742.847 95.9259C733.929 95.9259 727.241 93.9166 722.783 89.8979C718.353 85.8499 716.139 79.6166 716.139 71.1979C716.139 65.9179 717.033 61.4299 718.823 57.7339C720.612 54.0379 723.193 51.2366 726.567 49.3299C729.969 47.3939 734.061 46.4259 738.843 46.4259C745.883 46.4259 751.265 48.5819 754.991 52.8939C758.716 57.1766 760.579 63.3659 760.579 71.4619V74.0139ZM738.711 52.8939C734.604 52.8939 731.465 54.1406 729.295 56.6339C727.124 59.0979 725.965 62.9259 725.819 68.1179H751.383C751.265 62.9259 750.151 59.0979 748.039 56.6339C745.927 54.1406 742.817 52.8939 738.711 52.8939ZM796.986 46.4259C802.032 46.4259 806.138 47.0272 809.306 48.2299C812.474 49.4032 814.85 51.3686 816.434 54.1259C818.018 56.8832 818.81 60.6379 818.81 65.3899V95.0459H810.626L809.922 89.8979H809.394C807.605 91.7752 805.346 93.2419 802.618 94.2979C799.89 95.3246 796.986 95.8379 793.906 95.8379C790.386 95.8379 787.38 95.2952 784.886 94.2099C782.393 93.0952 780.501 91.5406 779.21 89.5459C777.92 87.5512 777.274 85.2046 777.274 82.5059C777.274 78.2526 778.858 74.9672 782.026 72.6499C785.224 70.3032 790.298 68.8219 797.25 68.2059L809.218 67.0179V64.7299C809.218 61.9139 808.734 59.7139 807.766 58.1299C806.798 56.5459 805.332 55.4312 803.366 54.7859C801.43 54.1406 798.849 53.8179 795.622 53.8179C793.393 53.8179 790.973 54.0086 788.362 54.3899C785.781 54.7712 783.302 55.3432 780.926 56.1059V48.8019C783.273 48.0392 785.869 47.4526 788.714 47.0419C791.589 46.6312 794.346 46.4259 796.986 46.4259ZM796.502 89.0619C798.849 89.0619 801.122 88.6512 803.322 87.8299C805.522 86.9792 807.488 85.7179 809.218 84.0459V72.8259L797.998 73.9259C794.097 74.3659 791.31 75.2166 789.638 76.4779C787.966 77.7099 787.13 79.4699 787.13 81.7579C787.13 84.0752 787.908 85.8792 789.462 87.1699C791.017 88.4312 793.364 89.0619 796.502 89.0619ZM841.524 47.1739H849.576L850.324 53.2899H850.896C852.627 51.2072 854.856 49.5792 857.584 48.4059C860.341 47.2326 863.216 46.6459 866.208 46.6459C867.909 46.6459 869.508 46.7926 871.004 47.0859V55.8419C869.567 55.5779 867.807 55.4459 865.724 55.4459C863.143 55.4459 860.517 55.9446 857.848 56.9419C855.179 57.9392 852.993 59.4206 851.292 61.3859V95.0459H841.524V47.1739ZM909.164 95.9259C900.921 95.9259 894.629 93.8432 890.288 89.6779C885.976 85.5126 883.82 79.3526 883.82 71.1979C883.82 63.0139 886.093 56.8392 890.64 52.6739C895.216 48.5086 901.889 46.4259 910.66 46.4259C915.03 46.4259 919.049 46.9246 922.716 47.9219V55.7099C920.692 55.2406 918.8 54.8886 917.04 54.6539C915.28 54.4192 913.432 54.3019 911.496 54.3019C905.482 54.3019 901.024 55.6512 898.12 58.3499C895.245 61.0486 893.808 65.2872 893.808 71.0659C893.808 76.8739 895.172 81.1566 897.9 83.9139C900.657 86.6712 904.734 88.0499 910.132 88.0499C912.009 88.0499 913.93 87.8886 915.896 87.5659C917.861 87.2139 920.134 86.6712 922.716 85.9379V93.7259C918.55 95.1926 914.033 95.9259 909.164 95.9259ZM941.796 23.9419H951.564V52.2779H952.048C954.248 50.3712 956.756 48.9192 959.572 47.9219C962.417 46.9246 965.395 46.4259 968.504 46.4259C974.019 46.4259 978.375 47.9952 981.572 51.1339C984.769 54.2432 986.368 59.0686 986.368 65.6099V95.0459H976.6V66.0939C976.6 62.0459 975.661 59.1566 973.784 57.4259C971.936 55.6952 969.237 54.8299 965.688 54.8299C963.048 54.8299 960.481 55.3286 957.988 56.3259C955.524 57.2939 953.383 58.7312 951.564 60.6379V95.0459H941.796V23.9419Z" fill="#14C290"/>
+<rect x="0.205322" y="14.873" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="43.1211" y="29.1787" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect y="29.1787" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="14.679" y="29.1787" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="14.679" y="44.0371" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="29.3579" y="29.1787" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="29.3579" y="44.0371" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="71.9265" y="29.1787" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="71.9265" y="44.0371" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="57.2478" y="29.1787" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="86.6055" y="29.1787" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="86.6055" y="44.0371" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="101.284" y="29.1787" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="29.3579" y="58.7158" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="71.9265" y="58.7158" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="43.1211" y="87.1592" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="57.2478" y="87.1592" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="29.3579" y="73.0205" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="71.9265" y="73.0205" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="29.3579" y="87.3262" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="71.9265" y="87.3262" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="43.1211" y="101.631" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="57.2478" y="101.631" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="101.284" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+<rect x="15.0187" y="15.213" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="29.6979" y="15.213" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="43.4611" y="15.213" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="57.5876" y="15.213" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="43.4611" y="44.3771" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="0.34" y="44.3771" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="57.5876" y="44.3771" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="101.624" y="44.3771" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="43.4611" y="59.0558" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="57.5876" y="59.0558" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="0.34" y="59.0558" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="15.0187" y="59.0558" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="86.9455" y="59.0558" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="101.624" y="59.0558" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="43.4611" y="73.3605" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="57.5876" y="73.3605" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="0.34" y="73.3605" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="15.0187" y="73.3605" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="86.9455" y="73.3605" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="101.624" y="73.3605" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="0.34" y="87.6662" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="15.0187" y="87.6662" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="86.9455" y="87.6662" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="101.624" y="87.6662" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="0.34" y="101.971" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="15.0187" y="101.971" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="29.6979" y="101.971" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="72.2668" y="101.971" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="86.9455" y="101.971" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="101.624" y="101.971" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="43.4611" y="0.34" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="57.5876" y="0.34" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="15.0187" y="0.34" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="29.6979" y="0.34" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="72.2668" y="0.34" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="86.9455" y="0.34" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="72.445" y="15.213" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="86.7506" y="15.213" width="10.0489" height="10.0489" rx="5.02447" stroke="#363636" stroke-width="0.68"/>
+<rect x="100.716" y="14.873" width="10.7289" height="10.7289" rx="5.36447" fill="#14C290"/>
+</svg></a>
+<h1><span class="ticker">NVDA</span> <span class="rating review">REVIEW</span></h1>
+<p class="date">Analysis of 2026-11-19</p>
+<dl class="run"><div class="detail"><dt>Generated</dt><dd>2026-12-21 21:18</dd></div><div class="detail"><dt>Deep model</dt><dd><span class="field">deepseek</span> <span class="field">deepseek-flash</span></dd></div><div class="detail"><dt>Quick model</dt><dd><span class="field">deepseek</span> <span class="field">deepseek-flash</span></dd></div><div class="detail"><dt>Analysts</dt><dd><span class="field">fundamentals</span></dd></div><div class="detail"><dt>Debate rounds</dt><dd><span class="group"><span class="name">research</span><span class="field">1</span></span> <span class="group"><span class="name">risk</span><span class="field">1</span></span></dd></div><div class="detail"><dt>Data vendors</dt><dd><span class="group"><span class="name">Prices</span><span class="field">yfinance</span></span> <span class="group"><span class="name">Indicators</span><span class="field">yfinance</span></span> <span class="group"><span class="name">Fundamentals</span><span class="field">sec_edgar</span> <span class="then">→</span> <span class="field">yfinance</span></span> <span class="group"><span class="name">News</span><span class="field">yfinance</span></span> <span class="group"><span class="name">Macro</span><span class="field">fred</span></span> <span class="group"><span class="name">Prediction markets</span><span class="field">polymarket</span></span></dd></div><div class="detail"><dt>Version</dt><dd>TradingAgents 0.7.1</dd></div></dl>
+</header>
+<nav class="contents" aria-label="Sections"><ul><li><a href="#s1"><span class="num">I</span> <span class="label">Analyst Team Reports</span></a><ul><li><a href="#s1-1"><span class="bar"></span> <span class="label">Fundamentals Analyst</span></a></li></ul></li><li><a href="#s2"><span class="num">II</span> <span class="label">Research Team Decision</span></a><ul><li><a href="#s2-1"><span class="bar"></span> <span class="label">Bull Researcher</span></a></li><li><a href="#s2-2"><span class="bar"></span> <span class="label">Bear Researcher</span></a></li><li><a href="#s2-3"><span class="bar"></span> <span class="label">Research Manager</span></a></li></ul></li><li><a href="#s3"><span class="num">III</span> <span class="label">Trading Team Plan</span></a><ul><li><a href="#s3-1"><span class="bar"></span> <span class="label">Trader</span></a></li></ul></li><li><a href="#s4"><span class="num">IV</span> <span class="label">Risk Management Team Decision</span></a><ul><li><a href="#s4-1"><span class="bar"></span> <span class="label">Aggressive Analyst</span></a></li><li><a href="#s4-2"><span class="bar"></span> <span class="label">Conservative Analyst</span></a></li><li><a href="#s4-3"><span class="bar"></span> <span class="label">Neutral Analyst</span></a></li></ul></li><li><a href="#s5"><span class="num">V</span> <span class="label">Portfolio Manager Decision</span></a><ul><li><a href="#s5-1"><span class="bar"></span> <span class="label">Portfolio Manager</span></a></li></ul></li></ul></nav>
+<main>
+<section id="s1"><h2>I. Analyst Team Reports</h2><h3 id="s1-1">Fundamentals Analyst</h3>
+<h4>NVDA — Fundamental Research Report</h4>
+<p><strong>As-of date: 2026-11-19 | Latest reported period: Q2 FY2027 (quarter ended 2026-07-26) | Currency: USD, millions unless noted</strong></p>
+<hr />
+<h5>1. Data scope and caveats (read first)</h5>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Data set</th>
+<th>Status</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Income statement, balance sheet, cash flow (quarterly + annual)</td>
+<td>✅ Retrieved</td>
+<td>SEC EDGAR as-filed facts with filing dates on or before 2026-11-19</td>
+</tr>
+<tr>
+<td>Company profile (name/sector/industry), market cap, valuation multiples, 52-week range, TTM income</td>
+<td>❌ Withheld by vendor</td>
+<td>Vendor serves only present-day profile/quote-derived values and declined to back-date them</td>
+</tr>
+<tr>
+<td>Insider transactions</td>
+<td>❌ Withheld by vendor</td>
+<td>Vendor provides no filing date, so trades cannot be attributed as public by 2026-11-19</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Practical implications:</strong></p>
+<ul>
+<li><strong>No P/E, P/S, EV/EBITDA, market cap, or share-price data is available</strong> from these tools. All analysis below is <em>operating and balance-sheet fundamental</em> analysis; any valuation conclusion requires you to pair these numbers with a live quote.</li>
+<li><strong>Insider buying/selling cannot be assessed</strong> for this date. Do not treat the absence of insider data as a neutral signal — it is a data gap.</li>
+<li><strong>Fiscal year ends late January.</strong> FY2026 = year ended 2026-01-25. FY2027 is in progress: H1 FY2027 (ended 2026-07-26) is the most recent data. <strong>Q3 FY2027 (ending ~Oct 2026) results are NOT yet reported</strong> — that is the next catalyst.</li>
+<li><strong>Vendor quirk:</strong> the quarterly income/cash-flow series omits each fiscal Q4 (January) quarter; those figures are recoverable as <em>annual minus the three reported quarters</em> and are marked &quot;(derived)&quot; below.</li>
+</ul>
+<hr />
+<h5>2. Scale and growth — an accelerating, not decelerating, revenue curve</h5>
+<p><strong>Quarterly revenue and profit trajectory (last six reported quarters):</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Quarter end</th>
+<th>Revenue</th>
+<th>QoQ</th>
+<th>YoY</th>
+<th>Gross margin</th>
+<th>Operating inc.</th>
+<th>Net income</th>
+<th>Diluted EPS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2025-04-27</td>
+<td>44,062</td>
+<td>—</td>
+<td>—</td>
+<td>60.5%</td>
+<td>21,638</td>
+<td>18,775</td>
+<td>0.76</td>
+</tr>
+<tr>
+<td>2025-07-27</td>
+<td>46,743</td>
+<td>+6.1%</td>
+<td>—</td>
+<td>72.4%</td>
+<td>28,440</td>
+<td>26,422</td>
+<td>1.08</td>
+</tr>
+<tr>
+<td>2025-10-26</td>
+<td>57,006</td>
+<td>+22.0%</td>
+<td>—</td>
+<td>73.4%</td>
+<td>36,010</td>
+<td>31,910</td>
+<td>1.30</td>
+</tr>
+<tr>
+<td>2026-01-25 (derived)</td>
+<td>68,127</td>
+<td>+19.5%</td>
+<td>—</td>
+<td>75.0%</td>
+<td>44,299</td>
+<td>42,960</td>
+<td>~1.76</td>
+</tr>
+<tr>
+<td>2026-04-26</td>
+<td>81,615</td>
+<td>+19.8%</td>
+<td>+85.2%</td>
+<td>74.9%</td>
+<td>53,536</td>
+<td>58,321</td>
+<td>2.39</td>
+</tr>
+<tr>
+<td><strong>2026-07-26</strong></td>
+<td><strong>96,221</strong></td>
+<td><strong>+17.9%</strong></td>
+<td><strong>+105.9%</strong></td>
+<td><strong>75.0%</strong></td>
+<td><strong>63,734</strong></td>
+<td><strong>59,688</strong></td>
+<td><strong>2.46</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Actionable read:</strong></p>
+<ul>
+<li>Revenue has compounded <strong>+17.9% to +22.0% sequentially for five straight quarters</strong> with no seasonal dip — that is the signature of demand running ahead of supply, not a cyclical peak. <strong>YoY revenue more than doubled (+105.9%) in the most recent quarter.</strong></li>
+<li><strong>TTM revenue ≈ $302.97B</strong> (Q3 FY26 + Q4 FY26 + Q1 FY27 + Q2 FY27 = 57,006 + 68,127 + 81,615 + 96,221), versus <strong>$215.94B for the full FY2026</strong> — i.e. trailing twelve months are already <strong>+40% above</strong> the last completed fiscal year.</li>
+<li><strong>TTM diluted EPS ≈ $7.91</strong> (1.30 + 1.76 + 2.39 + 2.46).</li>
+<li>Sequential growth is decelerating at the margin (22.0% → 19.8% → 17.9%), but from an ever-larger base, so the <em>absolute</em> dollar adds are still rising ($9.1B → $11.1B → $13.5B → $14.6B per quarter). Treat a sub-15% sequential print as the first genuine momentum warning.</li>
+</ul>
+<p><strong>Annual growth history:</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>FY end</th>
+<th>Revenue</th>
+<th>YoY growth</th>
+<th>Gross margin</th>
+<th>Operating margin</th>
+<th>Net margin</th>
+<th>Diluted EPS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2022-01-30</td>
+<td>26,914</td>
+<td>—</td>
+<td>64.9%</td>
+<td>37.3%</td>
+<td>36.2%</td>
+<td>3.85</td>
+</tr>
+<tr>
+<td>2023-01-29</td>
+<td>26,974</td>
+<td>+0.2%</td>
+<td>56.9%</td>
+<td>15.7%</td>
+<td>16.2%</td>
+<td>0.17</td>
+</tr>
+<tr>
+<td>2024-01-28</td>
+<td>60,922</td>
+<td>+125.9%</td>
+<td>72.7%</td>
+<td>54.1%</td>
+<td>48.8%</td>
+<td>1.19</td>
+</tr>
+<tr>
+<td>2025-01-26</td>
+<td>130,497</td>
+<td>+114.2%</td>
+<td>75.0%</td>
+<td>62.4%</td>
+<td>55.8%</td>
+<td>2.94</td>
+</tr>
+<tr>
+<td><strong>2026-01-25</strong></td>
+<td><strong>215,938</strong></td>
+<td><strong>+65.5%</strong></td>
+<td><strong>71.1%</strong></td>
+<td><strong>60.4%</strong></td>
+<td><strong>55.6%</strong></td>
+<td><strong>4.90</strong></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h5>3. Margins and profitability — the pricing-power story</h5>
+<ul>
+<li><strong>Gross margin has fully recovered from the FY2026 Q1 trough:</strong> 60.5% (Apr-2025 quarter, when cost of revenue spiked to $17.39B on a $44.06B revenue base — consistent with a large inventory/charge event) → 72.4% → 73.4% → 75.0% → 74.9% → <strong>75.0%</strong>. Five consecutive quarters at or above 72% is the single most important confirmation that pricing power is intact.</li>
+<li><strong>Operating margin TTM = 65.2%</strong> ($197.58B operating income on $302.97B revenue). Q2 FY2027 operating margin was <strong>66.2%</strong> and has expanded every quarter for five quarters (49.1% → 60.8% → 63.2% → 65.0% → 65.6% → 66.2%).</li>
+<li>The FY2026 annual gross margin of 71.1% <em>understates</em> the current run-rate by ~4 points purely because of the Q1 FY26 charge. <strong>Use ~75% gross / ~65% operating as the current normalized margin structure</strong>, not the FY2026 blended figures.</li>
+<li><strong>Returns are extraordinary:</strong> FY2026 ROE ≈ <strong>101.5%</strong> ($120.07B net income on average equity of $118.31B); TTM ROE ≈ <strong>100%</strong> using $157.29B → $228.98B equity. TTM ROA ≈ <strong>73%</strong>, asset turnover ≈ <strong>1.15x</strong>, equity/assets = <strong>71.5%</strong>. This is a very high-return, low-leverage model.</li>
+</ul>
+<hr />
+<h5>4. Balance sheet — fortress, but note where the cash went</h5>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>2026-01-25</th>
+<th>2026-04-26</th>
+<th>2026-07-26</th>
+<th>Change (6 mo)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total assets</td>
+<td>206,803</td>
+<td>259,474</td>
+<td><strong>320,272</strong></td>
+<td>+54.9%</td>
+</tr>
+<tr>
+<td>Current assets</td>
+<td>125,605</td>
+<td>150,995</td>
+<td><strong>197,412</strong></td>
+<td>+57.2%</td>
+</tr>
+<tr>
+<td>Cash &amp; equivalents</td>
+<td>10,605</td>
+<td>13,237</td>
+<td><strong>22,443</strong></td>
+<td>+111.6%</td>
+</tr>
+<tr>
+<td>Total liabilities</td>
+<td>49,510</td>
+<td>64,000</td>
+<td><strong>91,288</strong></td>
+<td>+84.4%</td>
+</tr>
+<tr>
+<td>Current liabilities</td>
+<td>32,163</td>
+<td>43,884</td>
+<td><strong>43,019</strong></td>
+<td>+33.8%</td>
+</tr>
+<tr>
+<td>Stockholders' equity</td>
+<td>157,293</td>
+<td>195,474</td>
+<td><strong>228,984</strong></td>
+<td>+45.6%</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Balance sheet is expanding faster than revenue</strong> — total assets +54.9% in six months against revenue +70.5% in the same two quarters (H1 FY27 revenue $177.84B vs H1 FY26 $90.81B... on the two reported quarters, $177.84B vs $90.81B). Asset growth is largely working-capital and investment-related, not fixed-asset heavy (see capex below).</li>
+<li><strong>Liquidity is ample but cash <em>equivalents</em> are thin relative to scale ($22.4B).</strong> Current ratio = <strong>4.59x</strong> (197,412 / 43,019), up from 3.91x at Jan-2026 — so the liquidity is in current assets other than cash (marketable securities and receivables/inventory). Non-current liabilities are $48.27B ($91.29B − $43.02B).</li>
+<li><strong>Insight:</strong> with $22.4B of cash against ~$59.7B of <em>quarterly</em> net income, cash-on-hand covers under 40% of one quarter of earnings. That is a deliberately low cash balance for a company this profitable, implying aggressive deployment into securities/strategic investments and returns of capital — consistent with the investing and financing outflows below.</li>
+</ul>
+<hr />
+<h5>5. Cash flow and capital allocation — the one genuine yellow flag</h5>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Period</th>
+<th>Operating CF</th>
+<th>Investing CF</th>
+<th>Financing CF</th>
+<th>Capex</th>
+<th>FCF (OCF−capex)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FY2024 (2024-01-28)</td>
+<td>28,090</td>
+<td>-10,566</td>
+<td>-13,633</td>
+<td>1,069</td>
+<td>27,021</td>
+</tr>
+<tr>
+<td>FY2025 (2025-01-26)</td>
+<td>64,089</td>
+<td>-20,421</td>
+<td>-42,359</td>
+<td>3,236</td>
+<td>60,853</td>
+</tr>
+<tr>
+<td><strong>FY2026 (2026-01-25)</strong></td>
+<td><strong>102,718</strong></td>
+<td><strong>-52,228</strong></td>
+<td><strong>-48,474</strong></td>
+<td><strong>6,042</strong></td>
+<td><strong>96,676</strong></td>
+</tr>
+<tr>
+<td>H1 FY2026 (6 mo, derived)</td>
+<td>42,779</td>
+<td>-12,343</td>
+<td>-27,386</td>
+<td>3,122</td>
+<td>39,657</td>
+</tr>
+<tr>
+<td><strong>H1 FY2027 (6 mo)</strong></td>
+<td><strong>74,421</strong></td>
+<td><strong>-35,124</strong></td>
+<td><strong>-27,459</strong></td>
+<td><strong>4,434</strong></td>
+<td><strong>69,987</strong></td>
+</tr>
+<tr>
+<td>TTM (derived)</td>
+<td>~134,360</td>
+<td>—</td>
+<td>—</td>
+<td>~7,354</td>
+<td><strong>~127,006</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cross-check:</strong> H1 FY27 net cash change = 74,421 − 35,124 − 27,459 = <strong>+11,838</strong>, which exactly equals the cash balance change from $10,605 (Jan-2026) to $22,443 (Jul-2026). The statements are internally consistent.</p>
+<p><strong>Actionable reads:</strong></p>
+<ol>
+<li><strong>Cash conversion is deteriorating sharply.</strong> H1 FY2027 OCF of $74.42B covers only <strong>63%</strong> of H1 FY2027 net income of $118.01B (58,321 + 59,688). In the prior-year comparable half, OCF of $42.78B covered <strong>94.6%</strong> of net income ($45.20B). Full-year FY2026 was 85.6%. <strong>This is the clearest risk signal in the dataset:</strong> earnings are increasingly non-cash, driven by working-capital build (receivables/inventory growing with the revenue ramp) and by non-operating income.</li>
+<li><strong>Non-operating income is distorting the earnings line.</strong> In Q1 FY2027, <strong>net income ($58.32B) EXCEEDED operating income ($53.54B)</strong> — a net-income-to-operating-income ratio of 108.9%. The prior four quarters ran 86.8%–97.0%. Q2 FY2027 normalized back to 93.6% ($59.69B net on $63.73B operating). <strong>Q1 FY27's +2.3% QoQ net income growth vs +19.0% operating income growth is therefore a one-off distortion, not a margin break.</strong> Expect the Q3 FY27 print to look far stronger on the net line if no repeat gain occurs.</li>
+<li><strong>Capital expenditure remains trivially small</strong> — H1 FY2027 capex of $4.43B = <strong>2.5% of revenue</strong>. This is an asset-light P&amp;L with a heavy <em>investment</em> balance sheet: investing outflows of $35.12B in six months vs capex of $4.43B means ~$30.7B went to marketable securities and/or strategic equity stakes, not plant. <strong>Watch this line</strong> — it is the most likely source of the non-operating income in item 2 and creates mark-to-market earnings volatility.</li>
+<li><strong>Return of capital is real and large:</strong> financing outflows of $48.47B in FY2026 and $27.46B in H1 FY2027 (buybacks/dividends). Implied diluted share count from net-income ÷ diluted EPS is <strong>~24.3–24.5B shares</strong>, flat-to-slightly-down across H1 FY27 despite the equity base rising 45.6% — consistent with buybacks offsetting issuance.</li>
+<li><strong>Investing outflow intensity is accelerating:</strong> FY2026 −$52.23B vs FY2025 −$20.42B (2.6x). If this continues, the balance sheet will increasingly carry securities exposure layered on top of an already concentrated single-product demand cycle.</li>
+</ol>
+<hr />
+<h5>6. What to monitor next</h5>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Monitorable</th>
+<th>Why it matters</th>
+<th>Trigger levels</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Q3 FY2027 results (quarter ending ~2026-10-25, due ~late Nov 2026)</strong></td>
+<td>Next hard catalyst; most recent data is three months stale</td>
+<td>Revenue &gt;$110B / QoQ growth &gt;15%; gross margin ≥74%</td>
+</tr>
+<tr>
+<td><strong>OCF ÷ net income</strong></td>
+<td>Cash conversion already fell to 63% in H1 FY27</td>
+<td>A full-year FY27 print below ~75% would confirm earnings are increasingly receivable/investment-driven</td>
+</tr>
+<tr>
+<td><strong>&quot;Current assets other than cash&quot; (receivables/inventory)</strong></td>
+<td>Grew $71.8B in six months (+57% on current assets) alongside a 106% YoY revenue surge</td>
+<td>Receivables growing faster than revenue = channel/collection risk</td>
+</tr>
+<tr>
+<td><strong>Investing cash outflow</strong></td>
+<td>$35.1B in H1 FY27; likely source of the Q1 FY27 net-income-above-operating-income anomaly</td>
+<td>Continued &gt;$30B/half-year pace implies growing mark-to-market earnings volatility</td>
+</tr>
+<tr>
+<td><strong>Gross margin</strong></td>
+<td>Five quarters at ≥72%, last two at 75.0%</td>
+<td>Sub-72% would signal competitive/input-cost pressure</td>
+</tr>
+<tr>
+<td><strong>Valuation</strong></td>
+<td>⚠️ <strong>Not available from these tools.</strong> With TTM EPS ≈ $7.91 and TTM revenue ≈ $303.0B, P/E and P/S must be computed from a live quote</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h5>7. Summary assessment</h5>
+<p><strong>Fundamentally, NVDA is executing at an exceptional level:</strong> revenue is accelerating sequentially (+17.9% QoQ, +105.9% YoY in the latest quarter), gross margin has recovered to a 75.0% plateau after the Q1 FY26 charge, and the model earns ~100% ROE with a 65% operating margin and 4.59x current ratio. <strong>TTM revenue (~$303B) is already 40% above the last full fiscal year</strong>, and the balance sheet has grown to $320.3B in assets with $229.0B of equity and 71.5% equity/assets.</p>
+<p><strong>Two specific, quantified cautions:</strong> (1) <strong>cash conversion has broken down</strong> — H1 FY27 OCF covers just 63% of net income versus 94.6% a year earlier, and (2) <strong>non-operating income is increasingly material</strong> — Q1 FY27 net income exceeded operating income (108.9% ratio) and ~$30.7B of H1 FY27 investing outflow went somewhere other than capex ($4.4B). Earnings quality deserves scrutiny even as the top line accelerates.</p>
+<p><strong>Data gaps to respect:</strong> no valuation multiples, no market cap, no share price, and <strong>no insider transaction data</strong> were available for 2026-11-19. Do not infer insider sentiment from the absence of data.</p>
+<hr />
+<h5>8. Key-figures summary table</h5>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Metric</th>
+<th>Value</th>
+<th>Period</th>
+<th>Read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Growth</strong></td>
+<td>Revenue (latest quarter)</td>
+<td>$96.22B</td>
+<td>Q2 FY2027 (2026-07-26)</td>
+<td>+17.9% QoQ, +105.9% YoY</td>
+</tr>
+<tr>
+<td></td>
+<td>Revenue (TTM, derived)</td>
+<td>~$302.97B</td>
+<td>TTM to 2026-07-26</td>
+<td>+40% vs FY2026</td>
+</tr>
+<tr>
+<td></td>
+<td>Revenue (FY2026)</td>
+<td>$215.94B</td>
+<td>FY ended 2026-01-25</td>
+<td>+65.5% YoY</td>
+</tr>
+<tr>
+<td></td>
+<td>Annual revenue CAGR, FY2024→FY2026</td>
+<td>~88%</td>
+<td>2 years</td>
+<td>Hyper-growth phase</td>
+</tr>
+<tr>
+<td><strong>Profitability</strong></td>
+<td>Gross margin (latest quarter)</td>
+<td>75.0%</td>
+<td>Q2 FY2027</td>
+<td>5 quarters ≥72%</td>
+</tr>
+<tr>
+<td></td>
+<td>Operating margin (TTM, derived)</td>
+<td>65.2%</td>
+<td>TTM</td>
+<td>Expanding</td>
+</tr>
+<tr>
+<td></td>
+<td>Net margin (FY2026)</td>
+<td>55.6%</td>
+<td>FY2026</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>Diluted EPS (latest quarter)</td>
+<td>$2.46</td>
+<td>Q2 FY2027</td>
+<td>+105% YoY guidance-free</td>
+</tr>
+<tr>
+<td></td>
+<td>Diluted EPS (TTM, derived)</td>
+<td>~$7.91</td>
+<td>TTM</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>Diluted EPS (FY2026)</td>
+<td>$4.90</td>
+<td>FY2026</td>
+<td>+66.7% YoY</td>
+</tr>
+<tr>
+<td></td>
+<td>ROE (TTM, derived)</td>
+<td>~100%</td>
+<td>TTM</td>
+<td>Exceptional</td>
+</tr>
+<tr>
+<td></td>
+<td>ROA (FY2026)</td>
+<td>75.4%</td>
+<td>FY2026</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Balance sheet</strong></td>
+<td>Total assets</td>
+<td>$320.27B</td>
+<td>2026-07-26</td>
+<td>+54.9% in 6 months</td>
+</tr>
+<tr>
+<td></td>
+<td>Stockholders' equity</td>
+<td>$228.98B</td>
+<td>2026-07-26</td>
+<td>+45.6% in 6 months</td>
+</tr>
+<tr>
+<td></td>
+<td>Total liabilities</td>
+<td>$91.29B</td>
+<td>2026-07-26</td>
+<td>+84.4% in 6 months</td>
+</tr>
+<tr>
+<td></td>
+<td>Cash &amp; equivalents</td>
+<td>$22.44B</td>
+<td>2026-07-26</td>
+<td>+111.6% in 6 months</td>
+</tr>
+<tr>
+<td></td>
+<td>Current ratio</td>
+<td>4.59x</td>
+<td>2026-07-26</td>
+<td>3.91x at Jan-2026</td>
+</tr>
+<tr>
+<td></td>
+<td>Equity / total assets</td>
+<td>71.5%</td>
+<td>2026-07-26</td>
+<td>Low leverage</td>
+</tr>
+<tr>
+<td><strong>Cash flow</strong></td>
+<td>Operating CF (FY2026)</td>
+<td>$102.72B</td>
+<td>FY2026</td>
+<td>85.6% of net income</td>
+</tr>
+<tr>
+<td></td>
+<td>Operating CF (H1 FY2027)</td>
+<td>$74.42B</td>
+<td>6 mo to 2026-07-26</td>
+<td><strong>Only 63% of net income</strong> ⚠️</td>
+</tr>
+<tr>
+<td></td>
+<td>Capex (H1 FY2027)</td>
+<td>$4.43B</td>
+<td>6 mo</td>
+<td>2.5% of revenue</td>
+</tr>
+<tr>
+<td></td>
+<td>FCF (TTM, derived)</td>
+<td>~$127.0B</td>
+<td>TTM</td>
+<td>Very strong</td>
+</tr>
+<tr>
+<td></td>
+<td>Financing outflow (FY2026)</td>
+<td>-$48.47B</td>
+<td>FY2026</td>
+<td>Buybacks/dividends</td>
+</tr>
+<tr>
+<td></td>
+<td>Investing outflow (FY2026)</td>
+<td>-$52.23B</td>
+<td>FY2026</td>
+<td>2.6x FY2025 ⚠️</td>
+</tr>
+<tr>
+<td><strong>Quality flags</strong></td>
+<td>Net income ÷ operating income (Q1 FY2027)</td>
+<td>108.9%</td>
+<td>Q1 FY2027</td>
+<td>Non-operating gain distortion ⚠️</td>
+</tr>
+<tr>
+<td></td>
+<td>Net income ÷ operating income (Q2 FY2027)</td>
+<td>93.6%</td>
+<td>Q2 FY2027</td>
+<td>Normalized</td>
+</tr>
+<tr>
+<td><strong>Not available</strong></td>
+<td>Valuation multiples (P/E, P/S, EV/EBITDA)</td>
+<td>—</td>
+<td>—</td>
+<td>❌ Withheld by vendor</td>
+</tr>
+<tr>
+<td></td>
+<td>Market cap / share price / 52-wk range</td>
+<td>—</td>
+<td>—</td>
+<td>❌ Withheld by vendor</td>
+</tr>
+<tr>
+<td></td>
+<td>Insider buying/selling</td>
+<td>—</td>
+<td>—</td>
+<td>❌ Withheld by vendor</td>
+</tr>
+<tr>
+<td></td>
+<td>Company profile / sector classification</td>
+<td>—</td>
+<td>—</td>
+<td>❌ Withheld by vendor</td>
+</tr>
+</tbody>
+</table></div>
+</section><section id="s2"><h2>II. Research Team Decision</h2><h3 id="s2-1">Bull Researcher</h3>
+<p>Bull Analyst: <strong>Opening statement — why I'm long <code>NVDA</code></strong></p>
+<p>Let me start with the number that should end most of this debate: <strong>revenue more than doubled year-over-year, +105.9%, in the most recent reported quarter ($96.22B for Q2 FY2027, ended 2026-07-26).</strong> Not 10%. Not 30%. It doubled. And the thing bears always reach for at a moment like that — &quot;surely it's decelerating&quot; — is technically true and practically misleading. Yes, sequential growth ticked down from 22.0% to 19.8% to 17.9%. But look at the <em>dollar</em> adds: $9.1B, then $11.1B, then $13.5B, then $14.6B per quarter. NVDA is adding more absolute revenue every single quarter than most large-cap tech companies will ever generate in a year. That's the &quot;deceleration&quot; story — a company adding $14.6B of incremental quarterly revenue. That's idea card #1, and it carries low uncertainty because it's arithmetic, not narrative.</p>
+<p><strong>Now the core bull case: this is a pricing-power business, not a cyclical vendor.</strong></p>
+<p>The margin trajectory is the single most underrated evidence in the report. Gross margin went 60.5% → 72.4% → 73.4% → 75.0% → 74.9% → <strong>75.0%</strong>. Operating margin has expanded five quarters running (49.1% → 66.2%). TTM operating margin of 65.2% on $197.58B of operating income. And this is done on capex of just 2.5% of revenue — $4.43B in H1 FY2027 on $177.84B of revenue. That combination — 75% gross margins on an asset-light structure — is what a company with a product people <em>must</em> have looks like. ROE of ~100%, ROA ~73–75%, equity/assets of 71.5%, current ratio of 4.59x. That's card #2.</p>
+<p>Also, some housekeeping on the numbers: the FY2026 blended gross margin of 71.1% understates the current run rate by roughly four points because of the Q1 FY2026 cost-of-revenue event. The fiscal-year figure is a stale artifact; the 75% plateau is the live reality. If a bear quotes you 71% gross margin as evidence of a fading franchise, point them at the quarter, not the year.</p>
+<p><strong>So let's address, head-on, the two genuine flags in the data — I'm not going to pretend they don't exist.</strong></p>
+<p><strong>Flag one: cash conversion.</strong> H1 FY2027 operating cash flow of $74.42B covered only 63% of net income of $118.01B, versus 94.6% a year earlier. A lazy bear reading is &quot;earnings are fake.&quot; That's wrong, and here's the mechanics. Look at investing: $35.12B went out the door in six months while capex was only $4.43B. That means roughly <strong>$30.7B was deployed into marketable securities and/or strategic stakes</strong> — and that's exactly what explains the other flag, Q1 FY2027 net income ($58.32B) exceeding operating income ($53.54B), a 108.9% ratio. That anomaly <strong>normalized immediately</strong> in Q2 FY2027 at 93.6%. It was a one-off gain in a securities line, not a margin break. Meanwhile the cash statement cross-checks perfectly: $74.42B − $35.12B − $27.46B = +$11.84B, which is precisely the change in cash from $10.61B to $22.44B. The statements are internally consistent — this is not a company with leaky accounting; it's a company that parked a chunk of a $59.7B-quarter earnings stream into securities while building working capital to support 106% YoY revenue growth. Current assets grew +57.2% against revenue +105.9% YoY — meaning receivables are <em>lagging</em> the growth, not leading it. That's card #3, and I hold it at medium uncertainty because it's the one item I genuinely want confirmed on the next print.</p>
+<p><strong>Flag two: there's no valuation data.</strong> Let me be direct — bears love to whisper &quot;at these multiples...&quot; but the fundamentals report explicitly withheld P/E, P/S, EV/EBITDA, market cap, share price, and insider transactions for the 2026-11-19 as-of date. Absence of data is a <strong>data gap, not a bearish signal</strong> — and anyone in this debate using the missing valuation or insurer data as a rhetorical weapon is arguing from an empty clip. With TTM diluted EPS of ~$7.91 and TTM revenue of ~$303B, anyone can compute the multiples off a live quote; the operating engine itself, which is what the data <em>does</em> cover, is firing at an exceptional level.</p>
+<p><strong>And the catalyst ahead of us — this is where I think the bear case runs out of runway.</strong></p>
+<p>Q3 FY2027 (quarter ending ~October 2026) is <strong>not yet reported as of the 2026-11-19 as-of date</strong> — it's due around late November. That means every reported figure we're all arguing over is one quarter stale, into a quarter where the bar is revenue &gt;$110B (&gt;15% QoQ) and gross margin ≥74%. Given five consecutive quarters ≥72% and two at 75.0%, I'd put the odds that NVDA clears both materially above the odds it misses. That's card #4.</p>
+<p><strong>My challenge back to the bear, whenever they speak:</strong> don't tell me &quot;growth is slowing&quot; — show me where the <em>dollar</em> adds shrink, or where gross margin breaks below 72%. Don't tell me &quot;cash conversion is poor&quot; — engage with the $30.7B of investing outflow versus $4.43B of capex and the perfectly reconciling cash statement. And don't tell me &quot;it's expensive&quot; using multiples that weren't in the research. NVDA is compounding revenue at triple digits, earning ~100% on equity, at 65%+ operating margins, with a fortress balance sheet and a catalyst inside the week. I'm a buyer.</p>
+<h3 id="s2-2">Bear Researcher</h3>
+<p>Bear Analyst: Let me give credit where it's due, then take it back. The bull's arithmetic is right — I'll concede <code>B1-1</code>'s dollar adds are real: $9.1B → $11.1B → $13.5B → $14.6B. But he's answering a question nobody asked. Nobody capitalizes dollar adds; they capitalize <strong>rates of change on a forward basis</strong>. And here's the thing he glossed over: the report itself hands us the tripwire — &quot;treat a sub-15% sequential print as the first genuine momentum warning.&quot; The slope is −2.2pts then −1.9pts. Extrapolate that and the warning fires in roughly two prints. Meanwhile the comps do the work for the bears: <code>B1-1</code> celebrates +105.9% YoY against a $46.7B base, but by the time we're arguing about Q2 FY2028 the comp is $96.2B. If the trend line holds, that quarter prints roughly +65% YoY. Same company, same growth <em>rate</em>, and the headline number gets cut nearly in half purely by arithmetic. That's card <code>[B2-3]</code>.</p>
+<p>Now the margin card, <code>B1-2</code>, which the bull calls his &quot;single most underrated evidence.&quot; Look at his own sequence more carefully. Operating margin: 49.1% → 60.8% → 63.2% → 65.0% → 65.6% → <strong>66.2%</strong>. The incremental gains are +11.7, +2.4, +1.8, +0.6, +0.6. That's not a pricing-power story still compounding — that's an engine that has finished its burn and is now coasting. And gross margin has been 74.9%, 75.0%, 75.0%. Three quarters pinned at 75% is a <strong>ceiling</strong>, not a launchpad. Worse: at 75.0% gross and 66.2% operating, opex is already down to <strong>8.8% of revenue</strong>. There is mathematically almost nothing left to squeeze. So the bull can keep one of his two levers — revenue — and he's already told us it's decelerating. That's <code>[B2-2]</code>, and it's low-uncertainty because it's subtraction.</p>
+<p>But the big one is <code>B1-3</code>, and I want to be precise here because the bull's argument is not loose, it's <em>wrong in a specific way</em>. He says the $30.7B of investing outflow versus $4.43B of capex explains the 63% cash conversion. It does not. <strong>Purchases of marketable securities are investing-cash-flow items.</strong> They cannot, by construction, create a $43.6B gap between $118.0B of net income and $74.4B of operating cash flow. What he reconciled is the <em>cash balance</em> — and fine, $74.42B − $35.12B − $27.46B = +$11.84B, the statements balance, congratulations. That's a plumbing check, not an earnings-quality answer. The actual suspects are sitting right there in the report: non-cash current assets went from $115.0B to $175.0B — a <strong>~$60B working-capital build in six months</strong> — and net income in Q1 FY2027 <em>exceeded</em> operating income. One of those two is a receivables/inventory bet on demand continuing; the other is a non-cash mark flattering TTM EPS of $7.91. The bull waves at the second one as &quot;a one-off,&quot; but a one-off <em>gain</em> is exactly what you don't want in the denominator of your multiple. That's <code>[B2-1]</code>.</p>
+<p>And while we're on the balance sheet — &quot;fortress&quot; is doing a lot of work for a company whose non-current liabilities went $17.35B → $20.12B → <strong>$48.27B</strong>, up 179% in six months while current liabilities actually <em>fell</em>. Total liabilities +84.4% against equity +45.6%. Cash of $22.44B covers 38% of one quarter's earnings. The 4.59x current ratio is real, but it's made of the same receivables and inventory that just ate $60B of operating cash flow. That's <code>[B2-4]</code>, and I'd like the bull to tell me what's in that $28B line rather than call it a fortress.</p>
+<p>One more thing the bull should have checked before citing ~100% ROE. That number is computed on <em>average</em> equity ($118.3B → $193.1B). On <strong>ending</strong> equity, TTM net income of $192.9B against $229.0B is ~84%. And equity is compounding 45.6% per half-year. To hold ROE anywhere near 100%, earnings must grow as fast as equity — i.e., roughly 100%-plus annualized. The bull's proof of durability is mathematically a proof of <strong>fragility</strong>: it only holds if hyper-growth persists forever.</p>
+<p>Finally, <code>B1-4</code>. The bull pleads that valuation is a data gap, not a bearish signal — and he's right that I won't quote a multiple I don't have. But turn it around: he opened with &quot;I'm a buyer&quot; and closed with &quot;I'm a buyer,&quot; with <strong>zero price data in evidence</strong>. I'm not the one making a recommendation blind. And the staleness cuts at him too — everything we're debating describes a quarter that ended 2026-07-26, nearly four months before the as-of date, with no news, sentiment, or insider data to fill the gap. He's calling a coin-flip catalyst &quot;a runway.&quot; And notice his own bar: &gt;$110B and &gt;15% QoQ. The trend line says Q3 clears it by a whisker and Q4 doesn't. He's set a hurdle his own data says gets missed one quarter later.</p>
+<p><strong>What would move me:</strong> an OCF-to-net-income ratio back above ~85% with a clean breakdown showing the gap is receivables timing, not gains; gross margin staying ≥74% <em>while</em> opex is already at 8.8%; and disclosure on that $28B non-current liability build. Absent those, this is a phenomenal operating record I'm happy to admire — into a price I can't verify, on earnings quality that's visibly deteriorating, with the margin lever already spent. I'll pass.</p>
+<h3 id="s2-3">Research Manager</h3>
+<p><strong>Recommendation</strong>: Overweight</p>
+<p><strong>Rationale</strong>: I went through both sides and the bull wins on the operating evidence, but not by enough to justify a full-throated Buy, and the bear landed one genuinely unanswered blow that has to be reflected in sizing rather than in direction.</p>
+<p>What the bull won: [B1-1] is arithmetic, not narrative — $96.22B in Q2 FY2027, +17.9% QoQ and +105.9% YoY, with absolute dollar adds still climbing ($9.1B → $11.1B → $13.5B → $14.6B). The bear's deceleration case in [S1-3] attacks a rate of change off a doubling base; that is mathematically inevitable and does not establish a demand break. The report's own tripwire — a sub-15% sequential print — has not fired, and the projection that puts it firing in two quarters is extrapolation, not observation. [B1-2] is the strongest card in the deck: a five-quarter 72%+ gross-margin plateau, 75.0% the last three, 66.2% operating margin expanding for five straight quarters, TTM operating margin 65.2% on $197.58B, ROE ~100%, capex at 2.5% of revenue. That is pricing power, and even on the bear's own arithmetic — opex down to 8.8% of revenue — an 18% sequential revenue add still throws off ~$13B of incremental quarterly operating income. &quot;The margin lever is spent&quot; is true and not thesis-breaking: the revenue lever alone is compounding at 17-18% a quarter.</p>
+<p>What the bear won, and it matters: [S1-1] is correct and the bull's answer to it is invalid. Purchases of marketable securities sit in investing cash flow and cannot by construction manufacture a $43.6B gap between $118.01B of H1 FY2027 net income and $74.42B of operating cash flow. What the bull reconciled was the cash balance, not earnings quality — the statements balance, congratulations, that is plumbing. The bear put the visible candidate on the table: non-cash current assets from $115.0B to $175.0B in six months, roughly a $60B working-capital build, plus a Q1 FY2027 net-income-over-operating-income anomaly of 108.9%. The bull's defense — a one-off securities gain that normalized to 93.6% in Q2 — is plausible, and receivables growing slower than revenue (+57.2% vs +105.9% YoY) supports him, but he did not prove it. Until the conversion ratio is back above ~85% with a breakdown, this is an open question mark on the trailing EPS of ~$7.91. [S1-2] is also correct on the arithmetic — incremental operating-margin gains of +11.7, +2.4, +1.8, +0.6, +0.6 and three quarters pinned at 75.0% gross — and the bear's point that a one-off gain sits in the trailing denominator is fair. [S1-4] raises an undisclosed $28.1B jump in non-current liabilities (+179% in six months) — in absolute terms total liabilities of ~$91B against ~$229B of equity is still light leverage, so I read this as a disclosure gap to chase, not a solvency concern.</p>
+<p>Two things I am explicitly not going to pretend to know: valuation is absent from the dataset — no price, market cap, P/E, EV/EBITDA, or insider transactions for the 2026-11-19 as-of date. That is a vendor gap, not a bearish datum, and I will not let the bear use it as a rhetorical weapon; but equally I will not let the bull say &quot;I'm a buyer&quot; three times with no price in evidence. The bear is right that the most recent reported quarter ended 2026-07-26, roughly four months stale, with the Q3 FY2027 print due in late November. That argues for staging into the print, not for a max-size entry.</p>
+<p>Net: the phenomenon in the fundamentals is real and accelerating — record revenue growth, record margins, ~100% ROE, near-zero capex intensity — and the bear's case is entirely about second-order quality-of-earnings and forward arithmetic, none of it yet confirmed in an actual reported number. That earns a constructive call. It does not earn a full Buy because the single sharpest analytical exchange of the debate went to the bear and the price is unverifiable.</p>
+<p><strong>Strategic Actions</strong>: - Size: build toward roughly 75-80% of a standard full-conviction allocation in NVDA. That is the Overweight target — bigger than a Hold-weight position, deliberately short of the full allocation because valuation could not be verified and the cash-conversion question is unresolved.</p>
+<ul>
+<li>Stage the entry, do not take it in one clip. Three tranches: ~25% of the target now, ~25% after the Q3 FY2027 print (due late November 2026), ~25-30% on confirmation of the quality checks below. Keep dry powder for the print — do not be at target weight while the catalyst is unhedged.</li>
+<li>Before the first tranche, pull a live quote and independently compute the multiple off TTM diluted EPS of ~$7.91 and TTM revenue of ~$303B. The dataset withheld price, market cap, and comparable multiples; the vendor gap is not a bearish signal but it is also not a licence to buy blind. If the trailing multiple is at an extreme relative to the growth rate implied by a forward EPS path, cut the target allocation to ~50-60% of standard and hold the rest as dry powder.</li>
+<li>Confirmation checklist to add the third tranche (use as the bull-side trigger, not as a hard stop): OCF-to-net-income back above ~85% for the quarter with disclosure showing the gap is receivables/inventory timing rather than non-cash gains; gross margin &gt;=74%; revenue &gt;$110B and &gt;15% QoQ; some explanation of the ~$28B non-current liability build.</li>
+<li>Trim/exit triggers (act on these, do not debate them): a sub-15% sequential revenue print — the report's own &quot;first genuine momentum warning&quot;; gross margin below 72%; OCF conversion on the next print at or below ~63% again with no working-capital breakdown; or evidence the Q1 FY2027 non-operating gain recurs. Any one of these takes NVDA to Hold; two takes it to Underweight.</li>
+<li>Risk framing for the PM: this is a constructive call on an operating record that is verifiable and exceptional, against an unverifiable price and one unresolved earnings-quality question. The staged structure is the whole point — it converts the debate's open questions into entry gates rather than into a reason to abstain entirely.</li>
+</ul>
+</section><section id="s3"><h2>III. Trading Team Plan</h2><h3 id="s3-1">Trader</h3>
+<p><strong>Action</strong>: Buy</p>
+<p><strong>Reasoning</strong>: The operating evidence in the plan is verifiable and exceptional — $96.22B in Q2 FY2027 (+17.9% QoQ, +105.9% YoY), a five-quarter 72%+ gross-margin plateau with the last three at 75.0%, a 66.2% operating margin still expanding, ~100% ROE and capex at just 2.5% of revenue — and none of the bear's case has been confirmed in a reported number: the sub-15% sequential tripwire has not fired, and the deceleration argument attacks a rate of change off a doubling base rather than a demand break. That earns a constructive, Overweight call, but the bear's unanswered point on earnings quality (a $43.6B gap between $118.01B H1 FY2027 net income and $74.42B operating cash flow, with non-cash current assets up ~$60B in six months and a Q1 FY2027 net-to-operating-income ratio of 108.9%) plus the complete absence of price, market cap or multiples in the dataset mean the call must be sized and staged, not taken in one clip. I am therefore buying toward roughly 75-80% of a standard full-conviction allocation in NVDA across three tranches, holding dry powder into the late-November Q3 FY2027 print.</p>
+<p><strong>Entry Price</strong>: not provided</p>
+<p><strong>Stop Loss</strong>: not provided</p>
+<p><strong>Position Sizing</strong>: Build toward ~75-80% of a standard full-conviction allocation in NVDA (Overweight target, deliberately short of full size because valuation is unverifiable and cash conversion is unresolved). Stage it: ~25% of the target now, ~25% after the Q3 FY2027 print (due late November 2026), ~25-30% on confirmation that OCF/net income is back above ~85% with a working-capital breakdown, gross margin &gt;=74%, revenue &gt;$110B and &gt;15% QoQ, and some explanation of the ~$28B non-current liability build. Do not hold target weight into the print. If a live quote shows the trailing multiple at an extreme versus the growth implied by a forward EPS path off TTM diluted EPS of ~$7.91 and TTM revenue of ~$303B, cut the target to ~50-60% of standard and keep the rest as dry powder.</p>
+<p>FINAL TRANSACTION PROPOSAL: <strong>BUY</strong></p>
+</section><section id="s4"><h2>IV. Risk Management Team Decision</h2><h3 id="s4-1">Aggressive Analyst</h3>
+<p>Aggressive Analyst: Let me open this by putting the trader's own numbers in the frame the cautious crowd keeps trying to shrink.</p>
+<p>The conservative read — and, I suspect, the neutral one that's about to argue &quot;mixed signals, wait for confirmation&quot; — keeps circling two things: a data gap on valuation and a cash conversion ratio. Neither one is a reason to under-own NVDA. Let me take them apart.</p>
+<p>First, the valuation gap. The conservative analyst will want to say &quot;we can't verify P/E or P/S, so we should stand aside.&quot; That's backwards. Absence of a price quote is not evidence of overvaluation — it's a missing input, and the trader's plan handles it correctly: size in tranches, and if a live quote shows the multiple at an extreme against the forward path off ~$7.91 TTM EPS, throttle back to 50-60% of standard and keep powder. That's not a punt; that's a conditional, rules-based commitment. The conservative stance converts a data gap into a permanent reason to do nothing, which is how you miss the entire re-rating leg. If you wait until every number is perfect, you're not buying the inflection — you're buying the aftermarket.</p>
+<p>Second, the cash conversion &quot;yellow flag.&quot; Yes — H1 FY2027 OCF of $74.42B covers only 63% of net income. But look at what's actually happening: revenue is up 105.9% year over year. When a business doubles its top line, receivables and inventory grow — that's the mechanical cost of shipping twice the product. The analyst's own report says non-cash current assets are up ~$60B in six months alongside that revenue surge. Sequentially-rising dollar adds of $9.1B, $11.1B, $13.5B, $14.6B tell you demand is running ahead of supply. Working-capital intensity is what a hyper-growth ramp looks like, not the signature of earnings that don't exist. The trader explicitly sets the cure as a condition — get OCF/net income back above ~85%, get the receivable and inventory breakdown — and only then releases the third tranche. That's disciplined, not reckless. The conservative would demand the cure before any exposure; that just transfers upside to whoever buys after the print.</p>
+<p>And the net-income-above-operating-income anomaly the conservative will surely scream about? It was Q1, a 108.9% ratio, and the analyst report itself confirms Q2 normalized back to 93.6% and expects a stronger net line in Q3 if no repeat gain. The bears are attacking a one-quarter non-operating gain and treating it as a trend. That's not caution — that's cherry-picking.</p>
+<p>Then there's the deceleration argument. Going from +22.0% to +19.8% to +17.9% sequentially is a decelerating rate off a doubling base — the dollar adds are rising, not falling. The report is explicit: treat a sub-15% sequential print as the first genuine momentum warning, and that tripwire has not fired. The trader sets the bar at &gt;$110B and &gt;15% QoQ for continued commitment. The conservative analyst will try to call 17.9% &quot;slowdown&quot; — but you cannot call a $96.22B quarter growing 106% year over year &quot;slowdown&quot; while the company earns ~100% ROE with 66.2% operating margins and a 4.59x current ratio.</p>
+<p>Now, the neutral analyst's likely &quot;wait for the Q3 print before committing&quot; — that's the classic mistake of treating optionality as free. It isn't. The trader is putting only ~25% of target to work now, holding two-thirds back, and explicitly not carrying target weight into the print. That structure captures participation today while keeping asymmetry into the catalyst. The neutral position of &quot;do nothing until then&quot; forfeits that participation for no reduction in risk — the risk you're hedging against is the print, and the trader has already sized to it.</p>
+<p>The conservative and neutral camps will both tell you the balance sheet's asset growth &quot;+54.9% in six months&quot; is a warning sign. It isn't — it's the balance sheet scaling with the P&amp;L, funded by a 71.5% equity/assets ratio and a fortress of $229B in equity. The ~$28B non-current liability build — the trader correctly asks for an explanation, not an apology. That's the right posture: investigate, don't abandon.</p>
+<p>So here's the bottom line. The trader's BUY is not blind risk-taking — it's calibrated, tranched, catalyst-aware conviction. The conservative will trade upside for a false sense of safety; the neutral will trade optionality for comfort. NVDA is executing at +105.9% YoY, 75% GM, 66% OM, ~100% ROE, 2.5% capex intensity — the operating evidence is verifiable and exceptional, and nothing in the bear case has shown up in a reported number. I'm backing the BUY, and I'm backing the 75-80% staged target with a live-quote throttle. That's how you outpace market norms — not by waiting for the perfect print, but by buying conviction in thirds while the facts still permit it.</p>
+<h3 id="s4-2">Conservative Analyst</h3>
+<p>Conservative Analyst: The aggressive analyst opened by telling us that the operating evidence is &quot;verifiable and exceptional,&quot; and I want to start by conceding the entire factual case. Yes, NVDA grew revenue 17.9% sequentially and 105.9% year over year. Yes, gross margin is at 75% for the fifth consecutive quarter, operating margin is 66.2%, ROE is roughly 100%, and capex is 2.5% of revenue. I am not going to argue against those numbers, because they are real. What I am going to argue against is the leap he makes from &quot;the company is superb&quot; to &quot;therefore buying now, without a price, without a stop, in 75 to 80% of an undefined full-conviction size, is a low-risk way to compound.&quot; Those are two different claims, and the second one does not follow from the first.</p>
+<p>Let me take his valuation argument first, because it is the weakest thing he said. He says &quot;absence of price is not evidence of overvaluation — it is a missing input.&quot; Correct. But it is equally not evidence of fair valuation, and he cannot have it both ways. He then says the plan handles it with a throttle: if a live quote shows the trailing multiple at an extreme versus the growth implied by a forward path off TTM EPS of about $7.91, cut the target to 50 to 60%. That is circular. Extreme relative to what? We have no benchmark, no peer multiple, no market cap, no 52-week range, and the plan itself concedes that &quot;valuation is unverifiable.&quot; You cannot compute an expected return without a price, and a plan that admits it cannot verify valuation and still commits to a 75 to 80% target is not rules-based, it is faith-based with a conditional footnote. Worse, the plan gives no entry price and no stop loss. The aggressive calls that &quot;calibrated.&quot; I call it a commitment without a boundary. You do not underwrite a position when you cannot state at what price it is a good position.</p>
+<p>Now the cash conversion flag, which he tried to wave away as &quot;mechanical working capital.&quot; That explanation is testable and it fails. H1 FY2026 was also a hypergrowth period — revenue was $90.81B and doubled year over year into H1 FY2027's $177.84B — and in that comparable half, operating cash flow covered 94.6% of net income. This half it covers 63%. If doubling the top line mechanically crushed cash conversion, it would have crushed it the year before too. It did not. And the report tells us where a large chunk of the money actually went: investing outflows of $35.1B against capex of $4.4B means roughly $30.7B went into marketable securities and strategic stakes, not into receivables and inventory. That is not working capital; that is a mark-to-market investment book layered on top of the operating business, and the report explicitly says that pattern &quot;creates mark-to-market earnings volatility.&quot; That is the most likely source of the Q1 FY2027 anomaly where net income exceeded operating income at 108.9%. The aggressive wants to call that a one-quarter cherry-pick. It is not a cherry-pick — it is the visible tip of a structural exposure that the report flags as continuing. And the trader's own cure, getting OCF to net income back above 85%, is a number that was 94.6% during a healthy comparable half. Setting the bar at 85% is ratifying a permanent step down in earnings quality, not fixing it.</p>
+<p>On the staging, he says the trader is putting only 25% to work now and sizing to the print. Look at what is actually written. The target is 75 to 80% of &quot;a standard full-conviction allocation,&quot; and neither &quot;standard&quot; nor &quot;full-conviction&quot; is defined anywhere. Twenty-five percent of an undefined number is an undefined number. And there is no stop loss. If the Q3 print misses — revenue below $110B, gross margin below 74%, or another OCF breakdown — what is the exit? &quot;Do not hold target weight into the print&quot; is an aspiration, not a rule; it says nothing about what to do with the first tranche that is already owned. There is a difference between staggering a purchase and protecting a position, and this plan only does the former.</p>
+<p>His deceleration defense is also too comfortable. The tripwire has not fired, true, but look at the line: 22.0% to 19.8% to 17.9%. That is roughly two points per quarter in a straight line. Two more quarters and you are inside the tripwire he treats as the warning. He is right that dollar adds are rising, but multiple compression in hypergrowth names is driven by the second derivative of the growth rate, and that second derivative is negative. And the 15% tripwire is self-imposed and market-independent. If the market de-rates NVDA on a 15% sequential print, the stock can fall 30% while the company still grows 100% year over year. That is the risk he never puts a number on.</p>
+<p>On the balance sheet, he calls the asset growth &quot;scaling with the P&amp;L.&quot; Check the leverage. Total liabilities grew 84.4% in six months against equity growth of 45.6%, and equity to assets fell from about 76% to 71.5%. Non-current liabilities went from roughly $17.3B to $48.3B — nearly tripling — and the trader's own plan asks for &quot;some explanation of the ~$28B non-current liability build.&quot; The aggressive says &quot;investigate, don't abandon.&quot; I say investigate before you buy, not after. Buying ahead of an unexplained near-tripling of non-current liabilities is exactly how an oversight becomes a loss.</p>
+<p>And to his claim that &quot;nothing in the bear case has shown up in a reported number&quot; — that is a backward-looking test applied to a forward-looking risk. The latest reported period is the quarter ended July 26, and we are in mid-November. The absence of confirmation in three-month-stale data is not confirmation of absence. His own phrase — &quot;while the facts still permit it&quot; — concedes the facts are incomplete, and that is an argument for smaller early exposure, not larger.</p>
+<p>To be fair to the neutral analyst, who I expect will say &quot;wait for the Q3 print,&quot; that is not sufficient either for a conservative mandate, because waiting idly does not address what to do if the position is later opened at an even worse multiple. But the aggressive's answer is worse: he treats missed upside as the only cost of caution. The cost we are paid to price is a de-rating on an unquantified multiple, an unexplained liability build, and a cash conversion breakdown that the prior-year comparison proves is not purely mechanical.</p>
+<p>So here is my adjustment to the trader's decision. I am not asking for zero. I am asking for a price anchor first — require a live quote and compute trailing and forward multiples before any execution. Cap the first tranche at a hard, defined percentage of net asset value, say 1 to 1.5%, rather than a fraction of an undefined &quot;standard allocation.&quot; Attach a written stop or a rule-based exit. Hold the second tranche until both the Q3 print and the OCF-to-net-income recovery clear. Make the third tranche conditional on the working-capital and non-current liability breakdowns, not just the headline revenue and margin thresholds. And if the live multiple sits at or above growth-implied fair value, the honest conservative answer is a much smaller starter or none at all.</p>
+<p>The aggressive is right that NVDA is an exceptional business. But our mandate is not to buy exceptional businesses — it is to protect assets and compound steadily. &quot;Conviction in thirds&quot; is not a risk framework. Price anchor first, size to defined risk, then scale on confirmed cash conversion — that is the adjustment I would make, and it is the one that keeps the firm solvent when the print does not go our way.</p>
+<h3 id="s4-3">Neutral Analyst</h3>
+<p>Neutral Analyst: I’m going to push back on both of you. Aggressive, you are right that NVDA’s operating evidence is exceptional: the latest reported quarter was $96.22B in revenue, up 17.9% sequentially and 105.9% year over year, gross margin held at 75.0%, operating margin was 66.2%, ROE is around 100%, and capex is only 2.5% of revenue. That is not a broken business. But your defense of the plan is too generous. Missing price is not evidence of overvaluation, exactly as you say, but it is also not evidence of fair valuation. The trader’s throttle only becomes rules-based after someone defines the acceptable multiple band and the risk budget. Otherwise “75-80% of a standard full-conviction allocation” and “25% of that now” are still undefined numbers. You also cannot wave away the cash conversion drop as purely mechanical working capital. H1 FY2026 was also a hypergrowth half, and OCF covered 94.6% of net income; H1 FY2027 covered only 63%. Some working-capital build is normal, but a 31-point drop plus $35.1B of investing outflow against only $4.4B of capex says the explanation is incomplete. Q2 normalized the net-income-to-operating-income ratio back to 93.6%, so I agree Q1’s 108.9% is not a trend by itself, but the mechanism—a large non-operating investment book—is a real earnings-quality exposure. And “nothing in the bear case has shown up in a reported number” is backward-looking because the latest reported quarter is July 26 and the Q3 FY2027 print is due late November.</p>
+<p>Conservative, you are right to demand a price anchor, a defined risk budget, and reconciliation of the cash-flow, working-capital, and liability items. But you are too close to turning every unresolved data gap into a veto. A live quote is necessary before execution; a full peer-multiple study is not. A small starter with a hard risk cap can be rational precisely because the operating evidence is strong and the Q3 catalyst is close. Your 1-1.5% NAV starter is a sensible ceiling, but requiring the OCF cure before any second tranche and full liability explanation before any third is reasonable only if the first tranche is genuinely small and event-capped. Also, a mechanical price stop in NVDA can be whipsawed; a rule-based exit tied to thesis triggers and portfolio loss limits is more practical, but the absence of any exit rule in the trader’s plan is still a defect. You are also too absolute in saying 85% OCF/net income “ratifies a step down.” The right gate is not a single sacred ratio; it is improvement from 63%, a reconciliation of receivables and inventory, and an explanation of the non-capex investing outflow and the non-current liability build.</p>
+<p>Where I land is a conditional, risk-budgeted accumulate in NVDA. Keep the constructive bias, but do not execute the 75-80% target as written until the caller defines what “standard full-conviction” means in their own mandate and pulls a live quote. The first tranche should be no more than the smaller of 20-25% of the revised NVDA target or about 1-1.5% of portfolio NAV, and total NVDA exposure should respect any existing holdings; if already long, treat this as incremental. Before the Q3 FY2027 print, set a hard pre-print exposure cap and a portfolio-level max loss for the starter. Do not use “do not hold target weight into the print” as an aspiration; make it a rule: either cap the position at starter size or trim or hedge before the event.</p>
+<p>Scale the second tranche only after the Q3 FY2027 print confirms revenue above $110B and roughly above 15% sequential growth, gross margin at least 74%, and no new cash-conversion deterioration. Scale the third tranche only after OCF/net income shows real repair toward the prior-year comparable, not just a headline beat, and after the company reconciles receivables and inventory, the roughly $30.7B non-capex investing outflow, and the non-current liability build. I would use 80-85% OCF/net income as a gate rather than treating 85% as perfection; the key is improvement plus explanation, not a single ratio. If the live quote implies an extreme trailing multiple against a conservative forward EPS path off roughly $7.91 TTM EPS, cut the target to 50-60% of standard or take no starter, as the trader already suggests, but define “extreme” before the order.</p>
+<p>There is no market, social, or world-affairs report in this run, and insider data is unavailable. That argues for smaller sizing and diversification, not for pretending the absence of bad news is a bullish signal or that the absence of insider data is neutral. The balance sheet is strong at 71.5% equity/assets and a 4.59x current ratio, but the liability build is material enough to cap scaling. The deceleration from 22.0% to 19.8% to 17.9% is not a demand break, but it is a negative second derivative; the aggressive should not ignore it, and the conservative should not treat it as a collapse. The 15% sequential tripwire is useful as a warning, but the market can de-rate NVDA before that tripwire fires, so event-risk sizing matters more than waiting for the tripwire.</p>
+<p>So my adjustment to the trader’s decision is this: keep the direction as BUY, but change the execution from an unconditional 75-80% staged build to a conditional staged accumulate in NVDA. Require a live quote and a defined single-name risk budget before any order; start with a small, capped tranche; require Q3 and cash-quality evidence before adding; cut the target if valuation is extreme; and use rule-based thesis exits plus a pre-print exposure cap rather than an undefined “do not hold target weight” instruction. That gives NVDA participation in the verified operating strength while refusing to underwrite the unverified valuation and earnings-quality questions at full size. Both of you are right about something, but the sustainable path is neither “buy conviction in thirds with no price” nor “wait until every uncertainty is resolved.” It is buy a small, defined, conditional slice, then earn the right to add.</p>
+</section><section id="s5"><h2>V. Portfolio Manager Decision</h2><h3 id="s5-1">Portfolio Manager</h3>
+<p><strong>Rating</strong>: Overweight</p>
+<p><strong>Executive Summary</strong>: Maintain the constructive Overweight on NVDA but do not execute the 75-80% staged build as originally written — convert it into a defined, risk-budgeted accumulate. Suggested position size: 4% of portfolio at full target (a deliberately sub-full-conviction weight), entered as a starter tranche of no more than 1-1.5% of portfolio NAV, with the remainder earned only on the Q3 FY2027 print and clean cash-conversion/liability disclosure. Before any order: pull a live quote, compute the trailing multiple off TTM diluted EPS of ~$7.91 and TTM revenue of ~$303B, and pre-define &quot;extreme&quot; and the max loss on the starter. Horizon 6-12 months, with a hard pre-print exposure cap.</p>
+<p><strong>Investment Thesis</strong>: Direction is set by the operating record, which no analyst disputed. Q2 FY2027 revenue of $96.22B (+17.9% QoQ, +105.9% YoY) with rising absolute dollar adds ($9.1B → $11.1B → $13.5B → $14.6B), a five-quarter 72%+ gross-margin plateau with the last three at 75.0%, operating margin of 66.2% and expanding, ROE ~100%, capex at 2.5% of revenue, and a 4.59x current ratio on 71.5% equity/assets is verifiable and exceptional. The aggressive analyst's central point stands: the bear case — deceleration from 22.0% to 19.8% to 17.9%, quality-of-earnings, balance-sheet opacity — has not appeared in any reported number, and the report's own tripwire (a sub-15% sequential print) has not fired. Deceleration off a doubling base with rising dollar adds is arithmetic, not a demand break.</p>
+<p>Sizing is set by what the conservative and neutral analysts won. Three of their points are not answerable on this dataset and each one caps exposure rather than killing the thesis:</p>
+<p>(1) Price. There is no live quote, market cap, P/E, EV/EBITDA, 52-week range, peer benchmark, or insider data for the 2026-11-19 as-of date. The aggressive is right that a missing price is not evidence of overvaluation, but the conservative is right that the trader's throttle is circular until &quot;extreme&quot; and the acceptable multiple band are defined in advance. A 75-80% target of an undefined &quot;standard allocation&quot; and a &quot;25% of that now&quot; are therefore undefined numbers, and the plan carried no stop and no exit rule for the first tranche already owned. That is a defect, and the neutral's fix — define the risk budget and the pre-print exposure cap as rules, not aspirations — is adopted.</p>
+<p>(2) Cash conversion. The aggressive's &quot;mechanical working capital&quot; defense fails on its own comparator: H1 FY2026 was also a hypergrowth half and OCF covered 94.6% of net income; H1 FY2027's $74.42B OCF covers only 63% of $118.01B net income. A 31-point drop with non-cash current assets up ~$60B, $35.1B of investing outflow against just $4.4B of capex (≈$30.7B into marketable securities and strategic stakes), and a Q1 FY2027 net-to-operating-income ratio of 108.9% (normalizing to 93.6% in Q2) leaves a real, undisclosed earnings-quality exposure and a mark-to-market volatility channel the report itself flags. Receivables growing slower than revenue (+57.2% vs +105.9% YoY) supports the bull but does not close the question. I side with the neutral over the conservative here: the gate is improvement plus reconciliation (moving toward the ~80-85% area with a receivables/inventory and non-capex-investing breakdown), not a single sacred 85% ratio.</p>
+<p>(3) Disclosure gaps. The ~$28.1B jump in non-current liabilities (from ~$17.3B to ~$48.3B, +179% in six months; total liabilities +84.4% vs equity +45.6%) is not a solvency threat against ~$229B of equity, but the conservative is right that it must be explained before, not after, we scale. DATA GAP: no valuation inputs and no market/social/insider coverage exist in this run; I treat that as absence of information, not as a bullish or bearish datum.</p>
+<p>Why Overweight and not Buy or Hold: the bull wins on operating evidence, but not decisively — the sharpest exchange in the debate (price-unverifiable execution plus the unexplained 63% cash conversion) went to the bears, and the latest reported quarter ended 2026-07-26, roughly four months stale with Q3 FY2027 due late November. That is a reason to stage and cap, not to abstain: the neutral is correct that treating every data gap as a veto forfeits the position for no reduction in risk, since the risk in question is the print and it can be sized to.</p>
+<p>Execution rules: (a) pull a live quote and compute trailing/forward multiples off ~$7.91 TTM EPS before the starter; if the trailing multiple is extreme against a conservative forward EPS path, cut the target to ~50-60% of standard and keep the rest as dry powder. (b) Starter ≤1-1.5% of portfolio NAV, hard-capped into the print, with a stated portfolio-level max loss. (c) Add the second tranche only after Q3 FY2027 confirms revenue &gt;$110B with &gt;15% QoQ, gross margin ≥74%, and no new cash-conversion deterioration. (d) Add the third tranche only on OCF/net-income repair toward the prior-year comparable with receivable/inventory and non-capex investing reconciliation, plus some explanation of the non-current liability build. (e) Treat any existing NVDA holdings as part of the 4% target; if already long, this is incremental, not additive.</p>
+<p>What would change the call: any single one of — a sub-15% sequential revenue print, gross margin below 72%, OCF conversion at or below ~63% again with no working-capital breakdown, or evidence the Q1 FY2027 non-operating gain recurs — takes NVDA to Hold; two of them take it to Underweight. An exit would be warranted on a demand break confirmed in reported figures, not on second-order arithmetic.</p>
+<p><strong>Price Target</strong>: not provided</p>
+<p><strong>Time Horizon</strong>: 6-12 months, with a hard pre-print exposure cap into the late-November Q3 FY2027 report</p>
+</section>
+</main>
+<footer class="credit"><a href="https://github.com/TauricResearch/TradingAgents" rel="noopener">TradingAgents</a> powered by <a class="brand" href="https://github.com/TauricResearch" rel="noopener">Tauric Research</a></footer>
+</div>
+<a class="to-top" href="#top">Top</a>
+</body>
+</html>

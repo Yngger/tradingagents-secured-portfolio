@@ -26,11 +26,19 @@ final graph node.
 2. **Position-size gate (GRD-02)** — the decision must state one percentage of
    the portfolio at or below `MAX_POSITION_PCT = 10`. A range is judged by its
    upper bound; repeated identical values are fine; distinct values are
-   ambiguous and vetoed. Sentences/clauses about stop-loss, take-profit, return,
+   ambiguous and vetoed. An explicitly labelled size (`Suggested position size:
+   5%`, `Position sizing: 8%`, `allocate 6%`) takes precedence over incidental
+   percentages later in the text (hard caps, scenario weights, stop-loss
+   levels). Otherwise sentences/clauses about stop-loss, take-profit, return,
    drawdown or price target are ignored unless they also contain a sizing word.
    Leverage phrases (`1.5x`), `all in`, non-positive sizes and missing sizes are
    vetoed. The Portfolio Manager prompt explicitly requires an explicit
    percentage, never above 10%.
+   *Post-verification note:* two real DeepSeek runs exposed edge cases — a
+   labelled 5% size next to a 10% hard cap / 2-3% scenario weights, and the
+   word `"allocation"` inside quoted prose near an unrelated 25%. The parser now
+   prefers the labelled size and requires `:`/`=` (or the verb `allocate`) for
+   an explicit label; both cases are regression-tested in `test_guardrails.py`.
 3. **Trade-date gate (GRD-03)** — `trade_date` must be a canonical
    `YYYY-MM-DD` date no later than today (UTC).
 4. **Aggregation and wiring** — the gate result is a plain conjunction (`passed =

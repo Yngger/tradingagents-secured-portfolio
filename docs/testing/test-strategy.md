@@ -47,16 +47,16 @@ Environment: Linux, Python 3.14.4, FastAPI 0.168.3, pytest 9.2.0.
 
 | Check | Result |
 |---|---|
-| `pytest test/offline -q` | **1,597 passed, 1 skipped** (optional `langchain_aws`), 100 subtests passed, ~25 s |
-| New-module subset + branch coverage | **198 passed, 90.82%** combined coverage (gate 85%) |
+| `pytest test/offline -q` | **1,604 passed, 1 skipped** (optional `langchain_aws`), 100 subtests passed, ~25 s |
+| New-module subset + branch coverage | **205 passed, 90.80%** combined coverage (gate 85%) |
 | `ruff check src/ scripts/` | All checks passed |
 | `bandit -r src/tradingagents -ll -q` | 0 medium+ findings (2 justified `nosec B310`) |
 | `python scripts/dependency_audit.py` | OK, no known vulnerabilities |
 | `scripts/secret_scan.py` | OK, no credentials |
 | Requirements schema | 14 requirements valid |
 
-Test composition of the 198 new tests: structured debate 19, cost/usage 13,
-guardrails 68, sanitisation 27, redaction 16, audit 10, dataflows hardening 10,
+Test composition of the 205 new tests: structured debate 19, cost/usage 14,
+guardrails 74, sanitisation 27, redaction 16, audit 10, dataflows hardening 10,
 API 22, evaluation 13.
 
 ## 4. Test design rules
@@ -76,7 +76,26 @@ API 22, evaluation 13.
 ## 5. Coverage policy
 
 - CI enforces **≥ 85% branch coverage** on the new modules; current total is
-  **90.82%**.
+  **90.80%**.
 - `api/runner.py`'s real `GraphRunner` is a thin wrapper over the full graph and
   is not unit-tested offline (needs provider credentials); its contract is
   covered via injected runners.
+
+## 6. Live end-to-end verification (2026-12-21)
+
+Real provider calls were run with `deepseek-flash` (temperature 0.0, max 4096
+output tokens) on `NVDA / 2026-11-19` using the fundamentals analyst and real
+SEC EDGAR filings. Yahoo Finance returned HTTP 429 (rate limited) from this
+network, so price/news tools degraded to explicit `DATA_UNAVAILABLE`; the
+fundamentals path and the full LLM pipeline were exercised end to end.
+
+| Run | Entry point | Result | Usage |
+|---|---|---|---|
+| run1 (initial) | `scripts/live_verify.py` (direct graph) | debate: 8 Osborn cards, `max_rounds`; guardrail vetoed to `REVIEW` due `sizing_ambiguous` (real prose had 5% suggested size plus 10% hard cap / 2-3% scenario weights) | 10 calls, 109,288 tokens, 217 s |
+| run2 | secure API `POST /api/v1/analyses` | job succeeded, usage attributed to 9 agents; guardrail vetoed because the word `"allocation"` in a quoted sentence matched the explicit-size regex with a distant 25% | 11 calls, 110,699 tokens |
+| run3 (final) | secure API `POST /api/v1/analyses` | job succeeded, **published `Overweight`, `guard_passed=true`** (5% suggested size), report served with `sandbox` CSP, `/metrics` without key → 401, audit chain valid (5 entries) | 11 calls, 76,713 input / 42,923 output = **119,636 tokens** |
+
+Secrets are never written to evidence; artifacts are under
+`docs/evidence/live/{run1_initial,run2_api,run3_api}/`. Both parser defects found
+by real runs were fixed and covered by offline regression tests (`test_guardrails.py`).
+This is a smoke/verification batch, not the ten-run Before/After cost benchmark.

@@ -1,0 +1,10 @@
+# TYPE tradingagents_api_guard_failures_total counter
+tradingagents_api_guard_failures_total 1
+# TYPE tradingagents_api_http_request_duration_ms_total counter
+tradingagents_api_http_request_duration_ms_total 80
+# TYPE tradingagents_api_http_requests_total counter
+tradingagents_api_http_requests_total 48
+# TYPE tradingagents_api_jobs_created_total counter
+tradingagents_api_jobs_created_total 1
+# TYPE tradingagents_api_jobs_succeeded_total counter
+tradingagents_api_jobs_succeeded_total 1

@@ -6,14 +6,15 @@ Last updated: 2026-12-21.
 
 | Check | Result |
 |---|---|
-| Offline suite | 1,597 passed, 1 skipped (optional `langchain_aws`), 100 subtests passed |
-| New-module coverage (branch) | 90.82% (gate 85%) |
-| New-module tests | 198 passed |
+| Offline suite | 1,604 passed, 1 skipped (optional `langchain_aws`), 100 subtests passed |
+| New-module coverage (branch) | 90.80% (gate 85%) |
+| New-module tests | 205 passed |
 | Ruff (`src/`, `scripts/`) | clean |
 | Bandit (`-ll`) | 0 medium/high findings |
 | Dependency audit | no known vulnerabilities |
 | Secret scan | clean |
 | Requirements schema | 14 requirements valid |
+| Live end-to-end verification | 3 real DeepSeek + SEC EDGAR runs; final API job `Overweight`, `guard_passed=true`, 11 calls / 119,636 tokens, audit valid; evidence `docs/evidence/live/` |
 
 ## Requirements
 
@@ -37,5 +38,8 @@ Last updated: 2026-12-21.
    multi-user production use.
 5. Paper-portfolio demo is synthetic and underperforms buy-and-hold by design of
    the 10% cap; real evaluation needs exported decisions and prices.
-6. `api/runner.py` real graph runner is covered only by contract via injected
-   runners offline (requires live credentials).
+6. Live runs from this network used the fundamentals analyst because Yahoo
+   Finance returned HTTP 429 for price/news; a market+news live run needs a
+   working market/news vendor (Yahoo availability or an Alpha Vantage key).
+7. Live verification is a 3-run smoke check, not a ten-run Before/After cost
+   benchmark; the 8/8/3 defaults still lack a locally re-measured token delta.

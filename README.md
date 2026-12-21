@@ -33,7 +33,7 @@ and a reproducible offline evaluation harness.
 | **Secure API** | FastAPI service (`[api]` extra): hashed constant-time API keys, per-key sliding-window rate limit, pending-job cap, declared + chunked body-size caps, strict validation (path-traversal ticker rejection), owner-scoped jobs with idempotency, security headers on every response, sandboxed report CSP, uniform errors. | `src/tradingagents/api/`, `test_api_security.py`, `docs/architecture/adr/002-secure-api-boundary.md` |
 | **SAST & supply-chain loop** | Triaged 5 Bandit medium findings: switched external XML parsing to `defusedxml`, enforced HTTPS in vendor openers, replaced string-built SQL, reworded one false-positive prompt; added pip-audit annotation wrapper, secret scanner, and fixed 4 dependency findings (soupsieve CVEs + runner setuptools). | `docs/security/security-test-report.md` |
 | **Offline evaluation** | Deterministic paper-portfolio simulator: decisions execute at the next bar open (no lookahead), 10% cap, 5 bps costs, `REVIEW` never traded, metrics for return/CAGR/volatility/Sharpe/drawdown/turnover/hit-rate/benchmark. | `evaluation/paper.py`, `docs/evaluation/`, `test_evaluation_paper.py` |
-| **Verification** | **1,597 offline tests passed** (1 skipped optional extra), **198 tests** for the new modules, **90.82% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
+| **Verification** | **1,604 offline tests passed** (1 skipped optional extra), **205 tests** for the new modules, **90.80% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
 
 ---
 
@@ -147,6 +147,28 @@ Reports: [`docs/security/security-test-report.md`](docs/security/security-test-r
 
 ---
 
+## Live verification (real DeepSeek API + SEC EDGAR)
+
+Three real end-to-end runs were executed on `NVDA / 2026-11-19` with
+`deepseek-flash` (temperature 0.0, max 4096 output tokens), using the
+fundamentals analyst and real SEC EDGAR filings. Yahoo Finance was rate-limited
+(HTTP 429) from this network, so price/news tools degraded to explicit
+`DATA_UNAVAILABLE`; the LLM pipeline, SEC data path, guardrail, usage meter,
+secure API, report and audit chain were exercised for real.
+
+| Run | Entry | Result | Usage |
+|---|---|---|---|
+| run1 | `scripts/live_verify.py` (direct graph) | 8 Osborn cards (4 bull / 4 bear), debate `max_rounds`; guardrail `REVIEW` (real summary raised `sizing_ambiguous`) → parser fixed | 10 calls · 109,288 tokens · 217 s |
+| run2 | secure API job | succeeded, per-agent usage captured; guardrail `REVIEW` from quoted `"allocation"` false match → regex fixed | 11 calls · 110,699 tokens |
+| run3 | secure API job | succeeded, **published `Overweight`, `guard_passed=true`**, report under `sandbox` CSP, no-key `/metrics` → 401, audit chain valid | 11 calls · **119,636 tokens** |
+
+Evidence: `docs/evidence/live/{run1_initial,run2_api,run3_api}/` and
+`docs/testing/test-strategy.md` §6. Both parser bugs found by real runs now have
+offline regression tests (`test_guardrails.py`, 74 tests). This is a live smoke
+verification; the ten-run Before/After cost benchmark has **not** been re-run.
+
+---
+
 ## Repository map
 
 ```
@@ -162,7 +184,7 @@ src/tradingagents/
   dataflows/       vendor routing; HTTPS/XXE hardening applied
   memory/          decision log, reflection, settlement
 src/cli/           "tradingagents" CLI (upstream)
-test/offline/      1,597 deterministic tests (upstream 1,399 + 198 new)
+test/offline/      1,604 deterministic tests (upstream 1,399 + 205 new)
 test/live/         integration tests (real key, skipped by default)
 docs/requirements/ 14 requirements (FR/GRD/SEC/QA/OBS) + JSON schema
 docs/architecture/ architecture overview + ADR 001–006

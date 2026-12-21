@@ -1,0 +1,231 @@
+{
+  "ticker": "NVDA",
+  "trade_date": "2026-11-19",
+  "analysts": [
+    "fundamentals"
+  ],
+  "provider": "deepseek",
+  "quick_model": "deepseek-flash",
+  "deep_model": "deepseek-flash",
+  "cost_levers": {
+    "max_tool_rounds": 8,
+    "news_article_limit": 8,
+    "global_news_queries": 3
+  },
+  "elapsed_seconds": 217.02,
+  "published_rating": "REVIEW",
+  "signal": "REVIEW",
+  "guardrail": {
+    "passed": false,
+    "published_rating": "REVIEW",
+    "position_pct": null,
+    "checks": [
+      {
+        "name": "rating",
+        "passed": true,
+        "reason": "canonical_rating"
+      },
+      {
+        "name": "position_size",
+        "passed": false,
+        "reason": "sizing_ambiguous"
+      },
+      {
+        "name": "trade_date",
+        "passed": true,
+        "reason": "trade_date_valid"
+      }
+    ]
+  },
+  "debate": {
+    "termination_reason": "max_rounds",
+    "convergence_rounds": null,
+    "converged": false,
+    "card_count": 8,
+    "rounds": [
+      {
+        "round": 1,
+        "bull_signature": [
+          "bull",
+          "bull",
+          "strong_bull",
+          "strong_bull"
+        ],
+        "bear_signature": [
+          "bear",
+          "bear",
+          "bear",
+          "strong_bear"
+        ],
+        "bull_card_ids": [
+          "B1-1",
+          "B1-2",
+          "B1-3",
+          "B1-4"
+        ],
+        "bear_card_ids": [
+          "S1-1",
+          "S1-2",
+          "S1-3",
+          "S1-4"
+        ]
+      }
+    ]
+  },
+  "usage": {
+    "calls": 10,
+    "input_tokens": 70329,
+    "output_tokens": 38959,
+    "total_tokens": 109288,
+    "by_agent": {
+      "Aggressive Analyst": {
+        "calls": 1,
+        "input_tokens": 7417,
+        "output_tokens": 3655,
+        "total_tokens": 11072
+      },
+      "Bear Researcher": {
+        "calls": 1,
+        "input_tokens": 9746,
+        "output_tokens": 5483,
+        "total_tokens": 15229
+      },
+      "Bull Researcher": {
+        "calls": 1,
+        "input_tokens": 6877,
+        "output_tokens": 4195,
+        "total_tokens": 11072
+      },
+      "Conservative Analyst": {
+        "calls": 1,
+        "input_tokens": 9912,
+        "output_tokens": 4605,
+        "total_tokens": 14517
+      },
+      "Neutral Analyst": {
+        "calls": 1,
+        "input_tokens": 13267,
+        "output_tokens": 4377,
+        "total_tokens": 17644
+      },
+      "Portfolio Manager": {
+        "calls": 1,
+        "input_tokens": 7500,
+        "output_tokens": 1745,
+        "total_tokens": 9245
+      },
+      "Research Manager": {
+        "calls": 1,
+        "input_tokens": 4106,
+        "output_tokens": 2128,
+        "total_tokens": 6234
+      },
+      "Trader": {
+        "calls": 1,
+        "input_tokens": 2328,
+        "output_tokens": 624,
+        "total_tokens": 2952
+      },
+      "agent": {
+        "calls": 2,
+        "input_tokens": 9176,
+        "output_tokens": 12147,
+        "total_tokens": 21323
+      }
+    },
+    "per_call": [
+      {
+        "call_index": 1,
+        "agent": "agent",
+        "model": "deepseek-flash",
+        "input_tokens": 1290,
+        "output_tokens": 470,
+        "total_tokens": 1760,
+        "error": false
+      },
+      {
+        "call_index": 2,
+        "agent": "agent",
+        "model": "deepseek-flash",
+        "input_tokens": 7886,
+        "output_tokens": 11677,
+        "total_tokens": 19563,
+        "error": false
+      },
+      {
+        "call_index": 3,
+        "agent": "Bull Researcher",
+        "model": "deepseek-flash",
+        "input_tokens": 6877,
+        "output_tokens": 4195,
+        "total_tokens": 11072,
+        "error": false
+      },
+      {
+        "call_index": 4,
+        "agent": "Bear Researcher",
+        "model": "deepseek-flash",
+        "input_tokens": 9746,
+        "output_tokens": 5483,
+        "total_tokens": 15229,
+        "error": false
+      },
+      {
+        "call_index": 5,
+        "agent": "Research Manager",
+        "model": "deepseek-flash",
+        "input_tokens": 4106,
+        "output_tokens": 2128,
+        "total_tokens": 6234,
+        "error": false
+      },
+      {
+        "call_index": 6,
+        "agent": "Trader",
+        "model": "deepseek-flash",
+        "input_tokens": 2328,
+        "output_tokens": 624,
+        "total_tokens": 2952,
+        "error": false
+      },
+      {
+        "call_index": 7,
+        "agent": "Aggressive Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 7417,
+        "output_tokens": 3655,
+        "total_tokens": 11072,
+        "error": false
+      },
+      {
+        "call_index": 8,
+        "agent": "Conservative Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 9912,
+        "output_tokens": 4605,
+        "total_tokens": 14517,
+        "error": false
+      },
+      {
+        "call_index": 9,
+        "agent": "Neutral Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 13267,
+        "output_tokens": 4377,
+        "total_tokens": 17644,
+        "error": false
+      },
+      {
+        "call_index": 10,
+        "agent": "Portfolio Manager",
+        "model": "deepseek-flash",
+        "input_tokens": 7500,
+        "output_tokens": 1745,
+        "total_tokens": 9245,
+        "error": false
+      }
+    ]
+  },
+  "report_markdown": "docs/evidence/live/report/complete_report.md",
+  "report_html": "docs/evidence/live/report/complete_report.html"
+}
