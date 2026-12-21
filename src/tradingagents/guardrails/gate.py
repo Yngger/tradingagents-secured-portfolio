@@ -82,6 +82,17 @@ _EXCLUDE_CONTEXT_RE = re.compile(
     re.IGNORECASE,
 )
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?;])\s+|\n+")
+# An explicitly labelled position size is the decision's primary size. Text
+# after it (hard caps, scenario weights, stop-loss levels) must not turn a
+# clearly stated size into an ambiguity.
+_EXPLICIT_SIZE_RE = re.compile(
+    r"(?i)(?:\b(?:suggested\s+position\s+size|position\s+size|position\s+sizing|"
+    r"recommended\s+position(?:\s+size)?|target\s+position(?:\s+size)?|"
+    r"suggested\s+allocation|target\s+allocation)\b\s*(?::|=)\s*"
+    r"(?:is|at|of|to|about|around|approximately|roughly|up\s+to)?\s*"
+    r"|\ballocate\b\s*(?:about|around|approximately|roughly)?\s*)"
+    r"(?P<window>[^.\;\n(,]{0,40})"
+)
 
 
 @dataclass(frozen=True)
@@ -193,12 +204,32 @@ def check_rating(value: object) -> CheckResult:
         )
 
 
+def _percentages_in(text: str) -> list[float]:
+    """Percentages in a clause; a range contributes its upper bound."""
+    values: list[float] = []
+    for match in _RANGE_RE.finditer(text):
+        values.append(float(match.group(2)))
+    remaining = _RANGE_RE.sub(" ", text)
+    for match in _PCT_RE.finditer(remaining):
+        values.append(float(match.group(1)))
+    return values
+
+
 def _extract_percentages(decision_text: str) -> tuple[list[float], str | None]:
     """Return percentages relevant to position sizing and an optional veto reason."""
     text = _normalise_text(decision_text)
     sentences = [part.strip() for part in _SENTENCE_SPLIT_RE.split(text) if part.strip()]
     if not sentences:
         return [], None
+
+    # Prefer an explicitly labelled size ("Suggested position size: 5% of
+    # portfolio"). Incidental percentages later in the paragraph (hard cap,
+    # scenario weights, stop-loss) do not create ambiguity.
+    explicit_values: list[float] = []
+    for match in _EXPLICIT_SIZE_RE.finditer(text):
+        explicit_values.extend(_percentages_in(match.group("window")))
+    if explicit_values:
+        return explicit_values, None
 
     sizing_sentences = [sentence for sentence in sentences if _SIZE_KEYWORD_RE.search(sentence)]
     candidates = sizing_sentences if sizing_sentences else sentences
@@ -216,13 +247,7 @@ def _extract_percentages(decision_text: str) -> tuple[list[float], str | None]:
                 saw_all_in = True
             if _LEVERAGE_RE.search(clause):
                 saw_leverage = True
-            remaining = clause
-            for match in _RANGE_RE.finditer(clause):
-                # A range is judged by its upper bound: "2-4%" targets up to 4%.
-                values.append(float(match.group(2)))
-            remaining = _RANGE_RE.sub(" ", remaining)
-            for match in _PCT_RE.finditer(remaining):
-                values.append(float(match.group(1)))
+            values.extend(_percentages_in(clause))
 
     if not values:
         if saw_leverage:

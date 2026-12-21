@@ -49,7 +49,21 @@ def _int(value: Any) -> int:
 
 def _agent_from(metadata: dict | None, tags: list | None) -> str:
     meta = metadata or {}
-    for key in ("langgraph_node", "agent", "agent_name", "node"):
+    node = meta.get("langgraph_node")
+    if isinstance(node, str) and node.strip():
+        node = node.strip()
+        if node not in {"agent", "tools"}:
+            return node
+        # Analyst nodes run inside a subgraph whose inner node is named
+        # "agent"/"tools". The checkpoint namespace's outer segment carries the
+        # analyst's name, e.g. "Fundamentals Analyst:<uuid>|agent:<uuid>".
+        namespace = meta.get("langgraph_checkpoint_ns")
+        if isinstance(namespace, str) and namespace.strip():
+            outer = namespace.split("|", 1)[0].split(":", 1)[0].strip()
+            if outer and outer not in {"agent", "tools"}:
+                return outer
+        return node
+    for key in ("agent", "agent_name", "node"):
         value = meta.get(key)
         if isinstance(value, str) and value.strip():
             return value.strip()

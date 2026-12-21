@@ -201,6 +201,58 @@ def test_overweight_and_other_ratings_text_do_not_break_sizing():
     assert check_position_size(text).details["value"] == 4.0
 
 
+def test_explicit_suggested_size_wins_over_hard_cap_and_scenario_weights():
+    """A real Portfolio Manager response: the labelled size is 5%, while the
+    same paragraph mentions a 10% hard cap, ~2-3% scenario weight and ~10%
+    revenue thresholds. Only the labelled size counts."""
+    real_summary = (
+        "**Rating**: Hold\n\n**Executive Summary**: Hold NVDA at benchmark weight — "
+        "suggested position size: 5% of portfolio (hard cap 10%), with no new capital deployed. "
+        "If the caller is above benchmark, bring exposure back to 5%; if below, do not chase. "
+        "A second consecutive quarter of OCF/net income below ~60%, gross margin below ~73%, or "
+        "QoQ revenue below ~10% should cut NVDA to roughly half standard weight (~2-3% of portfolio)."
+    )
+    result = check_position_size(real_summary)
+    assert result.passed is True
+    assert result.details["value"] == 5.0
+
+
+def test_quoted_allocation_word_later_is_not_an_explicit_size_label():
+    text = (
+        "**Rating**: Overweight\n\n**Executive Summary**: Suggested position size: 4% of portfolio "
+        "at full target, entered as a starter tranche. A 75-80% target of an undefined "
+        "\"standard allocation\" and a \"25% of that now\" are therefore undefined numbers."
+    )
+    result = check_position_size(text)
+    assert result.passed is True
+    assert result.details["value"] == 4.0
+
+
+def test_verb_allocate_is_supported():
+    result = check_position_size("Allocate approximately 6% of the portfolio.")
+    assert result.passed is True
+    assert result.details["value"] == 6.0
+
+
+def test_explicit_size_with_comma_hard_cap_is_not_ambiguous():
+    result = check_position_size("Suggested position size: 5% of portfolio, hard cap 10%.")
+    assert result.passed is True
+    assert result.details["value"] == 5.0
+
+
+def test_conflicting_explicit_labels_are_ambiguous():
+    text = "Suggested position size: 5% of portfolio. Target position: 7% of portfolio."
+    result = check_position_size(text)
+    assert result.passed is False
+    assert result.reason == VETO_SIZING_AMBIGUOUS
+
+
+def test_explicit_label_over_cap_is_still_vetoed():
+    result = check_position_size("Suggested position size: 12% of portfolio.")
+    assert result.passed is False
+    assert result.reason == VETO_SIZING_OVER_CAP
+
+
 # --- GRD-03 trade date -----------------------------------------------------
 
 

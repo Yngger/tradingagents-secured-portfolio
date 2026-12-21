@@ -149,6 +149,30 @@ def test_reset_clears_records():
     assert meter.summary()["total_tokens"] == 0
 
 
+def test_analyst_subgraph_inner_node_is_attributed_to_the_analyst():
+    meter = UsageMeter()
+    meter.on_chat_model_start(
+        {},
+        [],
+        run_id="r1",
+        metadata={
+            "langgraph_node": "agent",
+            "langgraph_checkpoint_ns": "Fundamentals Analyst:uuid-1|agent:uuid-2",
+        },
+    )
+    meter.on_llm_end(_response(80, 20), run_id="r1")
+    meter.on_chat_model_start(
+        {},
+        [],
+        run_id="r2",
+        metadata={"langgraph_node": "agent", "langgraph_checkpoint_ns": "agent:uuid-3"},
+    )
+    meter.on_llm_end(_response(5, 5), run_id="r2")
+    summary = meter.summary()
+    assert summary["by_agent"]["Fundamentals Analyst"]["calls"] == 1
+    assert summary["by_agent"]["agent"]["calls"] == 1
+
+
 def test_meter_is_thread_safe_for_parallel_analysts():
     meter = UsageMeter()
 
