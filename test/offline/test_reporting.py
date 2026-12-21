@@ -124,7 +124,7 @@ def test_run_settings_record_the_run_without_endpoints_or_paths():
     graph.config = {"llm_provider": "openai", "deep_think_llm": "gpt-6-sol", "quick_think_llm": "gpt-6-luna",
                     "max_debate_rounds": 1, "max_risk_discuss_rounds": 1, "output_language": "English",
                     "data_vendors": {"core_stock_apis": "yfinance"}, "tool_vendors": {},
-                    "backend_url": "https://user:secret@relay.example/v1", "results_dir": "/home/me/results"}
+                    "backend_url": "https://user:secret@relay.example/v1", "results_dir": "/home/me/results"}  # secret-scan: ignore-line (synthetic)
 
     settings = graph.run_settings()
 

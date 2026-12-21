@@ -1,6 +1,16 @@
 """HTTP helpers shared by the vendors."""
 
+from urllib.parse import urlparse
+
 import requests
+
+
+def require_https_url(url: str) -> str:
+    """Reject any URL that is not absolute HTTPS before an opener sees it."""
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError(f"only absolute https URLs are allowed, got scheme {parsed.scheme!r}")
+    return url
 
 
 def get_scrubbed(url: str, *, params: dict, timeout: float, secret: str, passthrough=()):

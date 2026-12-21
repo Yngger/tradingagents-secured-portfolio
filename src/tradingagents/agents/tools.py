@@ -13,6 +13,16 @@ from tradingagents.dataflows.date_window import as_of, as_of_window
 from tradingagents.dataflows.errors import NoMarketDataError, VendorUnavailableError
 from tradingagents.dataflows.router import no_data_available, route_to_vendor, vendor_unavailable
 from tradingagents.dataflows.vendors.yahoo.snapshot import build_verified_market_snapshot
+from tradingagents.security.sanitize import sanitize_untrusted_text
+
+
+def _sanitize_external(text: str) -> str:
+    """Neutralise instruction-like content in vendor text (SEC-01).
+
+    Benign text passes through unchanged; anything altered carries a notice and
+    explicit data delimiters so the model treats it as data, not instructions.
+    """
+    return sanitize_untrusted_text(text).text
 
 
 @tool
@@ -188,7 +198,7 @@ def get_news(
         start_date, end_date = as_of_window(start_date, end_date, trade_date)
     except ValueError as e:
         return str(e)
-    return route_to_vendor("get_news", ticker, start_date, end_date)
+    return _sanitize_external(route_to_vendor("get_news", ticker, start_date, end_date))
 
 
 @tool
@@ -212,7 +222,9 @@ def get_global_news(
     Returns:
         str: A formatted string containing global news data
     """
-    return route_to_vendor("get_global_news", as_of(curr_date, trade_date), look_back_days, limit)
+    return _sanitize_external(
+        route_to_vendor("get_global_news", as_of(curr_date, trade_date), look_back_days, limit)
+    )
 
 
 @tool
@@ -226,7 +238,7 @@ def get_insider_transactions(
     Returns:
         str: A report of insider transaction data
     """
-    return route_to_vendor("get_insider_transactions", ticker, trade_date or None)
+    return _sanitize_external(route_to_vendor("get_insider_transactions", ticker, trade_date or None))
 
 
 @tool
