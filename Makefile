@@ -20,13 +20,16 @@ secret-scan:
 	python scripts/secret_scan.py
 
 coverage:
-	pytest test/offline/test_guardrails.py \
+	pytest test/offline/test_structured_debate.py \
+	       test/offline/test_cost_and_usage.py \
+	       test/offline/test_guardrails.py \
 	       test/offline/test_security_sanitize.py \
 	       test/offline/test_security_redact.py \
 	       test/offline/test_security_audit.py \
 	       test/offline/test_security_dataflows.py \
 	       test/offline/test_api_security.py \
 	       test/offline/test_evaluation_paper.py \
+	       --cov=tradingagents.debate --cov=tradingagents.telemetry \
 	       --cov=tradingagents.guardrails --cov=tradingagents.security \
 	       --cov=tradingagents.api --cov=tradingagents.evaluation \
 	       --cov-branch --cov-fail-under=85 -q

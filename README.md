@@ -4,10 +4,12 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 
-A multi-agent stock-analysis system hardened end to end: a deterministic
-guardrail gate in front of LLM decisions, prompt-injection sanitisation for
-untrusted market text, a secure HTTP API with authentication / rate limiting /
-tamper-evident audit, and a reproducible offline evaluation harness.
+A multi-agent stock-analysis system improved and hardened end to end: a
+structured Osborn-style research debate with structural convergence, bounded
+cost levers and per-call token metering, a deterministic guardrail gate in
+front of LLM decisions, prompt-injection sanitisation for untrusted market text,
+a secure HTTP API with authentication / rate limiting / tamper-evident audit,
+and a reproducible offline evaluation harness.
 
 > **Scope and authorship.** The third-party [TauricResearch/TradingAgents](https://github.com/TauricResearch/TradingAgents)
 > baseline (commit `9fa1196`, Apache-2.0) is vendored unchanged in the first
@@ -23,13 +25,15 @@ tamper-evident audit, and a reproducible offline evaluation harness.
 
 | Area | What I built | Evidence |
 |---|---|---|
+| **Structured debate** | Bull/bear researchers follow Osborn's rules and emit idea cards (claim/evidence/stance/uncertainty); deterministic parser drops malformed cards; convergence is structural (both sides' non-empty stance signatures unchanged across consecutive rounds); Research Manager gets a card digest and records `termination_reason` / `convergence_rounds`. | `src/tradingagents/debate/`, researcher/manager changes, `test_structured_debate.py`, ADR 005 |
+| **Cost control & metering** | Default levers `max_tool_rounds=8`, `news_article_limit=8`, three global news queries (env-overridable, invalid values fail loudly); per-call token metering callback with per-agent aggregation attached to graph runs, exposed in `final_state["usage"]` and API job results. | `default_config.py`, `src/tradingagents/telemetry/`, `test_cost_and_usage.py`, ADR 006 |
 | **Decision guardrails** | Stdlib-only, zero-LLM deterministic gate: canonical rating check (5 tradeable tiers; `REVIEW` / out-of-enum / non-string vetoed), position-size parser with 10% cap and fail-closed ambiguity handling, trade-date validation. Wired as the final graph node `Portfolio Manager → Guardrail Gate → END`. | `src/tradingagents/guardrails/`, `test/offline/test_guardrails.py`, `docs/architecture/adr/001-guardrail-gate.md` |
 | **Prompt-injection defense** | Untrusted news/global-news/insider text is NFKC-normalised, stripped of invisible/bidi characters, dangerous HTML and 13 instruction patterns neutralised, length-capped and data-delimited before reaching the model. Benign text stays byte-identical. | `security/sanitize.py`, wired in `agents/tools.py`, `test_security_sanitize.py` |
 | **Secret handling & audit** | Pattern + sensitive-key redaction before any log/audit/error write; append-only SHA-256 hash-chained audit log (`0600`, `flock`, `fsync`), `/readyz` fails on tamper. | `security/redact.py`, `security/audit.py`, `test_security_redact.py`, `test_security_audit.py` |
 | **Secure API** | FastAPI service (`[api]` extra): hashed constant-time API keys, per-key sliding-window rate limit, pending-job cap, declared + chunked body-size caps, strict validation (path-traversal ticker rejection), owner-scoped jobs with idempotency, security headers on every response, sandboxed report CSP, uniform errors. | `src/tradingagents/api/`, `test_api_security.py`, `docs/architecture/adr/002-secure-api-boundary.md` |
 | **SAST & supply-chain loop** | Triaged 5 Bandit medium findings: switched external XML parsing to `defusedxml`, enforced HTTPS in vendor openers, replaced string-built SQL, reworded one false-positive prompt; added pip-audit annotation wrapper, secret scanner, and fixed 4 dependency findings (soupsieve CVEs + runner setuptools). | `docs/security/security-test-report.md` |
 | **Offline evaluation** | Deterministic paper-portfolio simulator: decisions execute at the next bar open (no lookahead), 10% cap, 5 bps costs, `REVIEW` never traded, metrics for return/CAGR/volatility/Sharpe/drawdown/turnover/hit-rate/benchmark. | `evaluation/paper.py`, `docs/evaluation/`, `test_evaluation_paper.py` |
-| **Verification** | **1,565 offline tests passed** (1 skipped optional extra), **166 tests** for the new modules, **90.10% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
+| **Verification** | **1,597 offline tests passed** (1 skipped optional extra), **198 tests** for the new modules, **90.82% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
 
 ---
 
@@ -51,13 +55,14 @@ flowchart LR
     PM --> DG[Guardrail Gate<br/>GRD-01 rating · GRD-02 sizing · GRD-03 date]
     DG -->|tradeable| OUT[Reports · memory log · API result]
     DG -->|vetoed| REV[REVIEW]
+    G --> U2[telemetry: per-call usage -> final_state usage]
     API --> A[(hash-chained audit.jsonl)]
     API --> M[/metrics/]
     PP[Paper-portfolio evaluator] --> R[Evaluation report]
 ```
 
 - System design: [`docs/architecture/architecture.md`](docs/architecture/architecture.md)
-- Decision records: ADRs [001](docs/architecture/adr/001-guardrail-gate.md) (guardrail gate), [002](docs/architecture/adr/002-secure-api-boundary.md) (API boundary), [003](docs/architecture/adr/003-audit-and-redaction.md) (audit & redaction), [004](docs/architecture/adr/004-paper-portfolio-evaluation.md) (evaluation)
+- Decision records: ADRs [001](docs/architecture/adr/001-guardrail-gate.md) (guardrail gate), [002](docs/architecture/adr/002-secure-api-boundary.md) (API boundary), [003](docs/architecture/adr/003-audit-and-redaction.md) (audit & redaction), [004](docs/architecture/adr/004-paper-portfolio-evaluation.md) (evaluation), [005](docs/architecture/adr/005-structured-debate.md) (structured debate), [006](docs/architecture/adr/006-cost-levers-and-token-metering.md) (cost & metering)
 - Threat model: [`docs/security/threat-model.md`](docs/security/threat-model.md)
 
 ---
@@ -124,6 +129,8 @@ Real runs use `--prices prices.csv --decisions decisions.json`.
 
 | Control | Implementation |
 |---|---|
+| Structured debate (FR-01..02) | `debate/cards.py`; researcher/manager nodes; structural convergence requires non-empty signatures | 
+| Cost & metering (FR-03..04) | `default_config.py` 8/8/3 levers + env validation; `telemetry/usage.py` callback; `final_state["usage"]` and API result |
 | Guardrails (GRD-01..03) | `guardrails/gate.py` + `guardrails/node.py`; final graph node; stdlib-only; fail-closed |
 | Input sanitisation (SEC-01) | `security/sanitize.py`, wired at news / global-news / insider tool boundaries |
 | Secret redaction (SEC-02) | `security/redact.py`; audit and error paths never echo raw keys or token-shaped strings |
@@ -144,6 +151,8 @@ Reports: [`docs/security/security-test-report.md`](docs/security/security-test-r
 
 ```
 src/tradingagents/
+  debate/          Osborn idea cards + structural convergence           ← my code
+  telemetry/       per-call token metering callback                     ← my code
   guardrails/      deterministic gate + graph node                      ← my code
   security/        sanitize · redact · hash-chained audit               ← my code
   api/             hardened FastAPI service (optional [api] extra)      ← my code
@@ -153,10 +162,10 @@ src/tradingagents/
   dataflows/       vendor routing; HTTPS/XXE hardening applied
   memory/          decision log, reflection, settlement
 src/cli/           "tradingagents" CLI (upstream)
-test/offline/      1,565 deterministic tests (upstream 1,399 + 166 new)
+test/offline/      1,597 deterministic tests (upstream 1,399 + 198 new)
 test/live/         integration tests (real key, skipped by default)
-docs/requirements/ 10 requirements (GRD/SEC/QA/OBS) + JSON schema
-docs/architecture/ architecture overview + ADR 001–004
+docs/requirements/ 14 requirements (FR/GRD/SEC/QA/OBS) + JSON schema
+docs/architecture/ architecture overview + ADR 001–006
 docs/security/     threat model + security test report
 docs/process/      SDLC and traceability
 docs/testing/      test strategy and measured results

@@ -13,6 +13,8 @@ security controls, API, evaluation, tests, CI and docs — is maintained here.
 ## Layout
 
 ```
+src/tradingagents/debate/       Osborn idea cards + structural convergence
+src/tradingagents/telemetry/    per-call token metering callback
 src/tradingagents/guardrails/  deterministic gate + graph node
 src/tradingagents/security/    sanitize, redact, hash-chained audit
 src/tradingagents/api/         hardened FastAPI service (optional [api] extra)
@@ -20,8 +22,8 @@ src/tradingagents/evaluation/  paper-portfolio simulator + metrics
 src/tradingagents/graph/       LangGraph wiring (guardrail node is final)
 test/offline/                  deterministic gate suite (no network, no keys)
 test/live/                     integration tests (real keys, skipped by default)
-docs/requirements/             10 requirements (GRD/SEC/QA/OBS) + schema
-docs/architecture/             architecture overview + ADRs 001–004
+docs/requirements/             14 requirements (FR/GRD/SEC/QA/OBS) + schema
+docs/architecture/             architecture overview + ADRs 001–006
 docs/security/                 threat model + security test report
 docs/process/                  SDLC and traceability
 docs/testing/                  test strategy and measured results
@@ -61,7 +63,14 @@ python scripts/validate_requirements.py
 - **`test/offline/` is the referee.** Never delete, skip or narrow a failing
   test to pass CI; update a fixture only when the contract deliberately changed
   and state why.
-- Requirements `GRD-01..03, SEC-01..04, QA-01..02, OBS-01` live in
+- **Structured debate is structural**: malformed idea cards are dropped, never
+  invented; convergence requires non-empty stance signatures for both sides in
+  two consecutive rounds.
+- **Cost levers default to 8 / 8 / 3** (`max_tool_rounds`, `news_article_limit`,
+  `global_news_queries`); changing them is a requirement change.
+- **Every LLM call is metered**; keep aggregate usage equal to the sum of
+  per-call records.
+- Requirements `FR-01..04, GRD-01..03, SEC-01..04, QA-01..02, OBS-01` live in
   `docs/requirements/requirements.yaml`; read the fit criterion before coding.
 
 ## Working rules

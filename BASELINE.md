@@ -12,8 +12,15 @@ changed for this project are limited to:
 
 | File | Change | Reason |
 |---|---|---|
-| `src/tradingagents/graph/setup.py` | Guardrail Gate node added between Portfolio Manager and END | GRD-03 |
-| `src/tradingagents/agents/state.py` | `guardrail_result` state field; `final_rating` doc updated | GRD-03 |
+| `src/tradingagents/graph/setup.py` | Guardrail Gate node added between Portfolio Manager and END; zero-round debates start at Research Manager | GRD-03, FR-02 |
+| `src/tradingagents/agents/state.py` | `guardrail_result` state field; structured debate fields on `InvestDebateState` | GRD-03, FR-01/02 |
+| `src/tradingagents/graph/propagation.py` | Initial structured-debate fields (`cards`, `rounds`, `converged`, `convergence_rounds`, `termination_reason`) | FR-01/02 |
+| `src/tradingagents/graph/conditional_logic.py` | Stop on convergence; zero-round routing | FR-02 |
+| `src/tradingagents/graph/trading_graph.py` | Attach usage meter to graph run config; expose `final_state["usage"]` | FR-04 |
+| `src/tradingagents/agents/researchers/bull_researcher.py` | Osborn idea-card prompt and card parsing | FR-01 |
+| `src/tradingagents/agents/researchers/bear_researcher.py` | Osborn idea-card prompt, card parsing, round close and convergence | FR-01/02 |
+| `src/tradingagents/agents/managers/research_manager.py` | Card digest in prompt; validates and records termination | FR-01/02 |
+| `src/tradingagents/default_config.py` | Cost levers 8 / 8 / 3 and env overrides for news limits | FR-03 |
 | `src/tradingagents/agents/managers/portfolio_manager.py` | Prompt requires an explicit position-size percentage ≤ 10% | GRD-02 |
 | `src/tradingagents/agents/tools.py` | News/global-news/insider output passes through input sanitiser | SEC-01 |
 | `src/tradingagents/dataflows/net.py` | `require_https_url()` helper | SEC-04 |

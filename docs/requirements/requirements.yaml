@@ -5,12 +5,88 @@ baseline: "TauricResearch/TradingAgents at 9fa1196fffbcfd9de5146d2dd2869df84ab99
 context: >
   Personal engineering edition built on the open-source TradingAgents baseline.
   Upstream provides the multi-agent analysis graph, vendor routing, CLI and
-  offline regression suite. This registry governs everything added on top: a
+  offline regression suite. This registry governs everything added on top:
+  structured Osborn-style research debate, cost levers and token metering, a
   deterministic guardrail gate in front of LLM decisions, security controls and
   a hardened HTTP API, reproducible offline evaluation, and observability. A
   fit criterion states how the work is judged; implementation follows the
   criterion, not the other way round.
 requirements:
+  - id: FR-01
+    type: functional
+    statement: >
+      The research debate shall be structured: bull and bear researchers apply
+      Osborn's brainstorming rules (defer judgement, pursue quantity, build on
+      others, combine and improve) and emit idea cards with claim, evidence,
+      stance and uncertainty before their narrative. The Research Manager shall
+      receive a digest of all cards and be instructed to adjudicate from them
+      and cite card ids. Malformed cards are dropped rather than invented.
+    fit_criterion:
+      metric: "parsed cards with all four fields; manager prompt card digest and citation instruction"
+      threshold: "100% of valid card fixtures parse with all fields; 0 malformed cards accepted; manager prompt contains every card id and the citation instruction"
+      verification: "pytest test/offline/test_structured_debate.py (parser, aliases, malformed, node prompts, manager digest)"
+    priority: must
+    verification_tests:
+      - test/offline/test_structured_debate.py
+    source: "debate/cards.py; agents/researchers/{bull,bear}_researcher.py; agents/managers/research_manager.py"
+
+  - id: FR-02
+    type: functional
+    statement: >
+      The debate shall terminate on structural convergence or at
+      max_debate_rounds and record the outcome. Convergence holds only when both
+      sides have non-empty stance signatures in two consecutive rounds and each
+      side's signature is unchanged. The Research Manager shall validate and
+      record termination_reason (converged or max_rounds), convergence_rounds
+      and per-round signatures; a malformed convergence state degrades to
+      max_rounds. Zero debate rounds route straight to the Research Manager.
+    fit_criterion:
+      metric: "termination fields on finished debates; convergence precision on fixtures; cap enforcement"
+      threshold: "100% of finished debates carry termination_reason and rounds; 0 empty-signature convergence; 0 rounds exceeding cap; converged only with positive convergence_rounds"
+      verification: "pytest test/offline/test_structured_debate.py + end-to-end termination assertions"
+    priority: must
+    verification_tests:
+      - test/offline/test_structured_debate.py
+      - test/offline/test_graph_end_to_end.py
+    source: "debate/cards.py is_converged; agents/researchers/bear_researcher.py; graph/conditional_logic.py; agents/managers/research_manager.py"
+
+  - id: FR-03
+    type: cost
+    statement: >
+      Default analysis cost levers shall bound tool use and news volume:
+      max_tool_rounds = 8, news_article_limit = 8, and three global news
+      queries (with global_news_article_limit = 10). The limits shall be
+      overridable through validated TRADINGAGENTS_* environment variables, and
+      invalid values shall fail loudly instead of falling back silently.
+    fit_criterion:
+      metric: "effective default config values; env override behaviour"
+      threshold: "defaults equal 8 / 8 / 3; env overrides take effect; invalid numeric env raises ValueError"
+      verification: "pytest test/offline/test_cost_and_usage.py cost-lever cases"
+    priority: must
+    verification_tests:
+      - test/offline/test_cost_and_usage.py
+    source: "default_config.py"
+
+  - id: FR-04
+    type: functional
+    statement: >
+      LLM token usage shall be metered per call (input, output, total) with
+      agent attribution when callback metadata identifies the node, and the
+      aggregate shall be exposed programmatically at the end of a run
+      (final_state["usage"]) and through the API job result, not only in the
+      CLI display. Failed calls are recorded with an error flag; aggregate
+      totals equal the sum of per-call records.
+    fit_criterion:
+      metric: "calls recorded; aggregate minus sum of per-call records; state/API exposure"
+      threshold: "100% of calls recorded (including errors with 0 tokens); absolute(aggregate - sum) == 0; state and API carry usage"
+      verification: "pytest test/offline/test_cost_and_usage.py + test_graph_end_to_end.py usage assertions + test_api_security.py"
+    priority: must
+    verification_tests:
+      - test/offline/test_cost_and_usage.py
+      - test/offline/test_graph_end_to_end.py
+      - test/offline/test_api_security.py
+    source: "telemetry/usage.py; graph/trading_graph.py; api/{runner,store,schemas}.py"
+
   - id: GRD-01
     type: invariant
     statement: >

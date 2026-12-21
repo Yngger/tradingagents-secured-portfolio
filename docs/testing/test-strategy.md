@@ -4,7 +4,7 @@
 
 | Tier | Purpose | Where | Examples |
 |---|---|---|---|
-| Unit | Deterministic rules, edge cases, fail-closed behaviour | `test_guardrails.py`, `test_security_*.py`, `test_evaluation_paper.py`, upstream guard tests | hidden Unicode injection; REVIEW never traded; hash chain tamper |
+| Unit | Deterministic rules, edge cases, fail-closed behaviour | `test_structured_debate.py`, `test_cost_and_usage.py`, `test_guardrails.py`, `test_security_*.py`, `test_evaluation_paper.py` | idea-card parser; convergence; token metering; REVIEW never traded; hash chain tamper |
 | Contract / component | HTTP API via in-process client; job lifecycle; headers; tenant isolation | `test_api_security.py` | 401/404/409/413/422/429, CSP sandbox, audit events |
 | Integration (offline) | Full graph with scripted models, mocked vendor transports, report rendering | upstream `test/offline/` suite | end-to-end run reaches `Overweight` through the guardrail gate |
 | Live (not a gate) | Real DeepSeek key and network | `test/live/` (`-m integration`) | reasoning smoke test |
@@ -20,13 +20,16 @@ Network is blocked for every non-integration test by `test/conftest.py`
 pytest test/offline -q
 
 # new modules with coverage gate (CI security job)
-pytest test/offline/test_guardrails.py \
+pytest test/offline/test_structured_debate.py \
+       test/offline/test_cost_and_usage.py \
+       test/offline/test_guardrails.py \
        test/offline/test_security_sanitize.py \
        test/offline/test_security_redact.py \
        test/offline/test_security_audit.py \
        test/offline/test_security_dataflows.py \
        test/offline/test_api_security.py \
        test/offline/test_evaluation_paper.py \
+       --cov=tradingagents.debate --cov=tradingagents.telemetry \
        --cov=tradingagents.guardrails --cov=tradingagents.security \
        --cov=tradingagents.api --cov=tradingagents.evaluation \
        --cov-branch --cov-fail-under=85 -q
@@ -44,16 +47,17 @@ Environment: Linux, Python 3.14.4, FastAPI 0.168.3, pytest 9.2.0.
 
 | Check | Result |
 |---|---|
-| `pytest test/offline -q` | **1,565 passed, 1 skipped** (optional `langchain_aws`), 100 subtests passed, ~14 s |
-| New-module subset + branch coverage | **166 passed, 90.10%** combined coverage (gate 85%) |
+| `pytest test/offline -q` | **1,597 passed, 1 skipped** (optional `langchain_aws`), 100 subtests passed, ~25 s |
+| New-module subset + branch coverage | **198 passed, 90.82%** combined coverage (gate 85%) |
 | `ruff check src/ scripts/` | All checks passed |
 | `bandit -r src/tradingagents -ll -q` | 0 medium+ findings (2 justified `nosec B310`) |
 | `python scripts/dependency_audit.py` | OK, no known vulnerabilities |
 | `scripts/secret_scan.py` | OK, no credentials |
-| Requirements schema | 10 requirements valid |
+| Requirements schema | 14 requirements valid |
 
-Test composition of the 166 new tests: guardrails 68, sanitisation 27, redaction
-16, audit 10, dataflows hardening 10, API 22, evaluation 13.
+Test composition of the 198 new tests: structured debate 19, cost/usage 13,
+guardrails 68, sanitisation 27, redaction 16, audit 10, dataflows hardening 10,
+API 22, evaluation 13.
 
 ## 4. Test design rules
 
@@ -72,7 +76,7 @@ Test composition of the 166 new tests: guardrails 68, sanitisation 27, redaction
 ## 5. Coverage policy
 
 - CI enforces **≥ 85% branch coverage** on the new modules; current total is
-  **90.10%**.
+  **90.82%**.
 - `api/runner.py`'s real `GraphRunner` is a thin wrapper over the full graph and
   is not unit-tested offline (needs provider credentials); its contract is
   covered via injected runners.

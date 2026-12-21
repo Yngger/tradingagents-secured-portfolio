@@ -2,7 +2,7 @@
 
 This document describes the system in this repository. The unchanged upstream
 baseline is recorded in [`BASELINE.md`](../../BASELINE.md); decisions are in
-[`adr/`](adr/).
+[`adr/`](adr/) (001–006).
 
 ## 1. System context
 
@@ -33,7 +33,9 @@ optional HTTP API (`[api]` extra).
 | Presentation | `src/cli/` (upstream), `src/tradingagents/api/` | CLI; HTTP validation, auth, rate limits, jobs, report serving | API is the only network-facing layer |
 | Orchestration | `src/tradingagents/graph/` | LangGraph wiring; guardrail gate is the final node | Only path from decision to `END` |
 | Agents | `src/tradingagents/agents/` | Analysts, researchers, trader, risk team, portfolio manager | Tool outputs sanitised (SEC-01) |
+| Research debate | `src/tradingagents/debate/` | Osborn idea-card parsing, stance signatures, convergence | Deterministic parser; malformed cards dropped (FR-01/02) |
 | Guardrails | `src/tradingagents/guardrails/` | GRD-01 rating, GRD-02 sizing, GRD-03 trade date | Stdlib-only, no LLM, fail-closed |
+| Telemetry | `src/tradingagents/telemetry/` | Per-call token records, per-agent aggregates, run usage summary | FR-04; callback metadata attribution |
 | Security | `src/tradingagents/security/` | Input sanitisation, secret redaction, hash-chained audit | Stdlib-only, deterministic |
 | Data | `src/tradingagents/dataflows/` | Vendor routing, date clamping, HTTPS-only opener, XXE-safe XML | Vendors imported only here (`test_layering.py`) |
 | Evaluation | `src/tradingagents/evaluation/` | Paper-portfolio simulation and metrics | Offline, deterministic |
@@ -51,10 +53,10 @@ flowchart TD
     NA --> DB
     SA --> DB
     FA --> DB
-    DB -->|debate rounds| BR[Bear researcher]
-    BR -->|continue or finish| CL{ConditionalLogic}
-    CL -->|continue| DB
-    CL -->|done| RM[Research Manager]
+    DB -->|narrative + Osborn idea cards| BR[Bear researcher]
+    BR -->|close round: cards, signatures, convergence| CL{ConditionalLogic}
+    CL -->|not converged, under cap| DB
+    CL -->|converged or cap reached| RM[Research Manager]
     RM --> TR[Trader]
     TR --> AGG[Aggressive]
     AGG --> CONS[Conservative]
@@ -64,16 +66,25 @@ flowchart TD
     DG --> END([END])
 ```
 
-The upstream debate, cost configuration, structured agents and vendor routing
-are unchanged. My changes at this layer are:
+My changes at this layer are:
 
+- `default_config.py`: cost levers `max_tool_rounds=8`, `news_article_limit=8`,
+  three `global_news_queries`; env overrides for news limits (FR-03).
+- `agents/researchers/{bull,bear}_researcher.py` + `debate/cards.py`: Osborn
+  idea-card prompt, deterministic card parsing, round closure and structural
+  convergence (FR-01/02).
+- `agents/managers/research_manager.py`: card digest in the prompt; validates
+  and records `termination_reason` / `convergence_rounds` (FR-01/02).
+- `graph/conditional_logic.py`, `graph/propagation.py`, `agents/state.py`:
+  structured-debate state fields, convergence-first routing, zero-round start,
+  `guardrail_result` state field.
 - `graph/setup.py`: add `Guardrail Gate` node; route `Portfolio Manager` through
   it to `END`.
-- `agents/state.py`: add `guardrail_result`; `final_rating` now holds the
-  guarded rating.
 - `agents/managers/portfolio_manager.py`: prompt requires an explicit position
   size percentage not above 10%.
 - `agents/tools.py`: sanitise news, global news and insider transaction text.
+- `graph/trading_graph.py` + `telemetry/usage.py`: usage meter attached to the
+  graph run callback config; `final_state["usage"]` exposed (FR-04).
 
 ## 4. Trust boundaries and controls
 
@@ -82,6 +93,7 @@ are unchanged. My changes at this layer are:
 | Internet → tools | News/global news/insider text | Unicode normalisation, invisible-char strip, HTML neutralisation, prompt-injection neutralisation, length cap, data delimiters | `security/sanitize.py`, wired in `agents/tools.py` |
 | Internet → HTTP opener | Vendor URLs and XML | HTTPS-only URL check; `defusedxml` parser rejecting entities | `dataflows/net.py`, `vendors/reddit.py`, `vendors/stocktwits.py` |
 | Client → API | HTTP requests | API key auth (hashed, constant-time), rate limit, pending-job cap, body-size cap, strict validation, tenant-scoped jobs | `api/{config,app,schemas,store}.py` |
+| Debate output → state | Free-form or malformed model text | Deterministic card parser drops malformed cards; convergence requires non-empty signatures on both sides | `debate/cards.py`, researchers, manager |
 | Model → decision | Free-text rating and sizing | Deterministic guardrail gate; fail closed to `REVIEW` | `guardrails/{gate,node}.py`, `graph/setup.py` |
 | Logs/errors → disk | Exception messages, headers, audit data | Pattern + key redaction before write | `security/redact.py` |
 | Audit file → verifier | Stored events | SHA-256 hash chain + sequence; `/readyz` surfaces failure | `security/audit.py` |
@@ -135,9 +147,10 @@ offline deterministic runner exercises the API without keys or network.
 ## 7. Verification and evaluation
 
 - `test/conftest.py` blocks sockets/DNS/libcurl for non-integration tests.
-- 1,565 offline tests: 1,399 upstream regression + 166 for the new modules
-  (guardrails 68, security/API/evaluation 98).
+- 1,597 offline tests: 1,399 upstream regression + 198 for the new modules
+  (structured debate 19, cost/usage 13, guardrails 68, security/API/evaluation 98).
 - CI: Schema, Offline Test, Static Analysis, Security Gate (Bandit,
-  pip-audit with annotations, secret scan, branch coverage ≥ 85% on new modules).
+  pip-audit with annotations, secret scan, branch coverage ≥ 85% on new modules;
+  measured 90.82%).
 - `scripts/run_evaluation.py --demo` produces reproducible synthetic metrics;
   real evaluation accepts exported CSV bars and JSON decisions.

@@ -6,19 +6,20 @@ Last updated: 2026-12-21.
 
 | Check | Result |
 |---|---|
-| Offline suite | 1,565 passed, 1 skipped (optional `langchain_aws`), 100 subtests passed |
-| New-module coverage (branch) | 90.10% (gate 85%) |
-| New-module tests | 166 passed |
+| Offline suite | 1,597 passed, 1 skipped (optional `langchain_aws`), 100 subtests passed |
+| New-module coverage (branch) | 90.82% (gate 85%) |
+| New-module tests | 198 passed |
 | Ruff (`src/`, `scripts/`) | clean |
 | Bandit (`-ll`) | 0 medium/high findings |
 | Dependency audit | no known vulnerabilities |
 | Secret scan | clean |
-| Requirements schema | 10 requirements valid |
+| Requirements schema | 14 requirements valid |
 
 ## Requirements
 
 | Group | Ids | Status |
 |---|---|---|
+| Functional / cost | FR-01, FR-02, FR-03, FR-04 | Implemented; Osborn idea-card debate, structural convergence, 8/8/3 cost levers, per-call token metering |
 | Guardrails | GRD-01, GRD-02, GRD-03 | Implemented; deterministic, stdlib-only; wired as final graph node |
 | Security | SEC-01, SEC-02, SEC-03, SEC-04 | Implemented; sanitisation, redaction, hash-chained audit, hardened API, SAST/deps/secret fixes |
 | Quality | QA-01, QA-02 | Implemented; offline deterministic suite + coverage gate; paper-portfolio evaluator |

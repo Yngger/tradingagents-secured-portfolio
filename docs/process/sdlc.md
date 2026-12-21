@@ -7,19 +7,20 @@ top of an unchanged open-source baseline.
 
 | Phase | Inputs | Artifacts | Gate before next phase |
 |---|---|---|---|
-| 1. Requirements | Baseline review; risk/gap analysis | `docs/requirements/requirements.yaml` (10 ids: GRD-01..03, SEC-01..04, QA-01..02, OBS-01) + JSON schema | Registry validates (`scripts/validate_requirements.py`) |
+| 1. Requirements | Baseline review; risk/gap analysis | `docs/requirements/requirements.yaml` (14 ids: FR-01..04, GRD-01..03, SEC-01..04, QA-01..02, OBS-01) + JSON schema | Registry validates (`scripts/validate_requirements.py`) |
 | 2. Architecture | Requirements; upstream code map | `docs/architecture/architecture.md`; ADRs 001–004 | Every requirement has a touchpoint and verification method |
 | 3. Implementation | Architecture + tests | Guardrail package and graph wiring; sanitisation, redaction, audit, API, evaluation | Offline suite green; ruff clean |
 | 4. Security | Threat model; SAST findings | `docs/security/threat-model.md`; fixed B310/B314/B608 patterns; controls SEC-01..04 | Bandit medium+ = 0; pip-audit clean; secret scan clean; coverage ≥ 85% |
-| 5. Verification | All requirements | `test/offline/` (1,565 passed, 1 skipped); 4 CI jobs | Schema + Offline + Static + Security green |
+| 5. Verification | All requirements | `test/offline/` (1,597 passed, 1 skipped); 4 CI jobs | Schema + Offline + Static + Security green |
 | 6. Release | Evidence; demo; docs | `docs/evaluation/results/`, README, resume/interview material | Commands reproducible from a clean clone; no secrets |
 
 ## 2. Requirements engineering
 
 - **Fit criteria are the contract.** Each requirement states a metric, threshold
-  and verification method. Example: GRD-02 requires a *single* percentage at or
-  below the cap; missing, ambiguous, leveraged or over-cap sizes must fail
-  closed. Each clause has a negative test.
+  and verification method. Examples: FR-02 requires convergence only with
+  non-empty stance signatures on both sides in consecutive rounds; GRD-02
+  requires a *single* percentage at or below the cap, failing closed on missing,
+  ambiguous, leveraged or over-cap sizes. Each clause has a test.
 - **Fail-closed by default.** The guardrail gate, API auth, CORS, body limits
   and deprecation floors all reject when configuration or input is missing or
   ambiguous.
@@ -35,6 +36,8 @@ top of an unchanged open-source baseline.
 | [002](../architecture/adr/002-secure-api-boundary.md) | Hardened HTTP API boundary and job model |
 | [003](../architecture/adr/003-audit-and-redaction.md) | Tamper-evident audit trail with pre-write redaction |
 | [004](../architecture/adr/004-paper-portfolio-evaluation.md) | Paper-portfolio evaluation without lookahead |
+| [005](../architecture/adr/005-structured-debate.md) | Structured Osborn-style debate with structural convergence |
+| [006](../architecture/adr/006-cost-levers-and-token-metering.md) | Cost levers and per-call token metering |
 
 ## 4. Security testing loop
 
