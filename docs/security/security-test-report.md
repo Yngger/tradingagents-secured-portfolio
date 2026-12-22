@@ -11,9 +11,9 @@ Local evidence environment: Linux (WSL2), Python 3.14.4, pytest 9.2.0, Bandit
 | Static application security testing | `python -m bandit -r src/tradingagents -ll -q` | **PASS** — 0 medium, 0 high; 8 low-severity informational; 2 inline `nosec B310` after HTTPS enforcement |
 | Dependency audit | `python scripts/dependency_audit.py` (uses `pip-audit --skip-editable -f json`) | **PASS** — no known vulnerabilities |
 | Secret scan | `python scripts/secret_scan.py` | **PASS** — 0 possible credentials |
-| New-module test suite | `pytest test/offline/test_structured_debate.py test/offline/test_cost_and_usage.py test/offline/test_guardrails.py test/offline/test_security_*.py test/offline/test_api_security.py test/offline/test_evaluation_paper.py` | **PASS** — 205 tests |
+| New-module test suite | `pytest test/offline/test_structured_debate.py test/offline/test_cost_and_usage.py test/offline/test_guardrails.py test/offline/test_security_*.py test/offline/test_api_security.py test/offline/test_evaluation_paper.py` | **PASS** — 206 tests |
 | Coverage gate | `--cov=tradingagents.debate --cov=tradingagents.telemetry --cov=tradingagents.guardrails --cov=tradingagents.security --cov=tradingagents.api --cov=tradingagents.evaluation --cov-branch --cov-fail-under=85` | **PASS** — **90.80%** combined branch coverage |
-| Offline regression | `pytest test/offline -q` | **PASS** — **1,604 passed, 1 skipped** (optional `langchain_aws`) |
+| Offline regression | `pytest test/offline -q` | **PASS** — **1,605 passed, 1 skipped** (optional `langchain_aws`) |
 | Lint | `ruff check src/ scripts/` | **PASS** |
 | Schema validation | `python scripts/validate_requirements.py` | **PASS** — 14 requirements |
 | Live end-to-end (SEC-03/OBS-01) | real DeepSeek + SEC EDGAR via secure API, `docs/evidence/live/run3_api/` | **PASS** — job succeeded (`Overweight`, `guard_passed=true`, 11 calls / 119,636 tokens); no-key `/metrics` 401; report sandbox CSP; audit chain valid (5 entries) |
@@ -58,7 +58,7 @@ remains.
 |---|---|---|
 | FR-01 cards | Fenced/bare/embedded JSON; aliases; malformed cards dropped; IDs; node prompts with Osborn rules; manager digest | `test_structured_debate.py` (19) |
 | FR-02 convergence | Non-empty identical consecutive signatures; changed stance; empty sets; cap routing; zero rounds; manager termination repair | `test_structured_debate.py`, `test_graph_end_to_end.py` |
-| FR-03 cost | Defaults 8/8/3; env overrides; invalid env raises | `test_cost_and_usage.py` (13) |
+| FR-03 cost | Defaults 8/8/3; env overrides; invalid env raises | `test_cost_and_usage.py` (15) |
 | FR-04 metering | Per-call records, per-agent attribution, error calls, aggregate==sum, reset, thread safety, graph/API exposure | `test_cost_and_usage.py`, `test_graph_end_to_end.py`, `test_api_security.py` |
 | GRD-01 rating | Five canonical ratings pass; whitespace trimmed; exact case; REVIEW in any case vetoed; out-of-enum/empty/non-string fail closed; text fallback; conflicting labels; stdlib-only AST scan | `test_guardrails.py` |
 | GRD-02 sizing | Within cap; at cap; custom cap; over cap; missing/unparseable; all-in; leverage; ambiguous; repeated identical values; zero/negative; ranges by upper bound; stop-loss/take-profit exclusion | `test_guardrails.py` |

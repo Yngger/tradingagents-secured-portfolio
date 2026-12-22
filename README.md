@@ -33,7 +33,7 @@ and a reproducible offline evaluation harness.
 | **Secure API** | FastAPI service (`[api]` extra): hashed constant-time API keys, per-key sliding-window rate limit, pending-job cap, declared + chunked body-size caps, strict validation (path-traversal ticker rejection), owner-scoped jobs with idempotency, security headers on every response, sandboxed report CSP, uniform errors. | `src/tradingagents/api/`, `test_api_security.py`, `docs/architecture/adr/002-secure-api-boundary.md` |
 | **SAST & supply-chain loop** | Triaged 5 Bandit medium findings: switched external XML parsing to `defusedxml`, enforced HTTPS in vendor openers, replaced string-built SQL, reworded one false-positive prompt; added pip-audit annotation wrapper, secret scanner, and fixed 4 dependency findings (soupsieve CVEs + runner setuptools). | `docs/security/security-test-report.md` |
 | **Offline evaluation** | Deterministic paper-portfolio simulator: decisions execute at the next bar open (no lookahead), 10% cap, 5 bps costs, `REVIEW` never traded, metrics for return/CAGR/volatility/Sharpe/drawdown/turnover/hit-rate/benchmark. | `evaluation/paper.py`, `docs/evaluation/`, `test_evaluation_paper.py` |
-| **Verification** | **1,604 offline tests passed** (1 skipped optional extra), **205 tests** for the new modules, **90.80% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
+| **Verification** | **1,605 offline tests passed** (1 skipped optional extra), **206 tests** for the new modules, **90.80% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
 
 ---
 
@@ -162,6 +162,39 @@ secure API, report and audit chain were exercised for real.
 | run2 | secure API job | succeeded, per-agent usage captured; guardrail `REVIEW` from quoted `"allocation"` false match → regex fixed | 11 calls · 110,699 tokens |
 | run3 | secure API job | succeeded, **published `Overweight`, `guard_passed=true`**, report under `sandbox` CSP, no-key `/metrics` → 401, audit chain valid | 11 calls · **119,636 tokens** |
 
+### If Yahoo Finance returns HTTP 429/403
+
+Yahoo rate-limits shared egress IPs (common from WSL/cloud/NAT). The project has
+three ways around it:
+
+1. **Switch vendors (recommended)** — set an Alpha Vantage key and route price,
+   indicator and news categories there; no code change needed:
+
+   ```sh
+   export ALPHA_VANTAGE_API_KEY="..."
+   export TRADINGAGENTS_CORE_STOCK_APIS=alpha_vantage
+   export TRADINGAGENTS_TECHNICAL_INDICATORS=alpha_vantage
+   export TRADINGAGENTS_NEWS_DATA=alpha_vantage
+   # keep point-in-time filings on SEC EDGAR first:
+   export TRADINGAGENTS_FUNDAMENTAL_DATA=sec_edgar,alpha_vantage
+   ```
+
+   `TRADINGAGENTS_MACRO_DATA` and `TRADINGAGENTS_PREDICTION_MARKETS` are also
+   overridable. Alpha Vantage's free tier is rate-limited (≈25 requests/day),
+   so run one ticker at a time and persist the cache.
+2. **Use a proxy/VPN** — if a proxy is available (e.g. Clash on the Windows host
+   reachable from WSL), export `HTTPS_PROXY`/`HTTP_PROXY` pointing at it, then
+   verify with `curl -I "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?range=5d&interval=1d"`.
+   Yahoo's 429 is IP-based, so changing the egress IP is the direct fix.
+3. **Wait / reuse cache** — the block usually lifts after a cool-down; the
+   project caches OHLCV under `TRADINGAGENTS_CACHE_DIR` (default
+   `~/.tradingagents/cache`), so repeated runs don't re-fetch the same range.
+   `scripts/live_verify.py` uses a temporary cache by default; set
+   `TRADINGAGENTS_CACHE_DIR` or use the API service for persistent caching.
+
+The live smoke run used option 4 — the fundamentals analyst with real SEC EDGAR
+filings — which needs no Yahoo access.
+
 Evidence: `docs/evidence/live/{run1_initial,run2_api,run3_api}/` and
 `docs/testing/test-strategy.md` §6. Both parser bugs found by real runs now have
 offline regression tests (`test_guardrails.py`, 74 tests). This is a live smoke
@@ -184,7 +217,7 @@ src/tradingagents/
   dataflows/       vendor routing; HTTPS/XXE hardening applied
   memory/          decision log, reflection, settlement
 src/cli/           "tradingagents" CLI (upstream)
-test/offline/      1,604 deterministic tests (upstream 1,399 + 205 new)
+test/offline/      1,605 deterministic tests (upstream 1,399 + 206 new)
 test/live/         integration tests (real key, skipped by default)
 docs/requirements/ 14 requirements (FR/GRD/SEC/QA/OBS) + JSON schema
 docs/architecture/ architecture overview + ADR 001–006

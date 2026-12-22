@@ -47,15 +47,15 @@ Environment: Linux, Python 3.14.4, FastAPI 0.168.3, pytest 9.2.0.
 
 | Check | Result |
 |---|---|
-| `pytest test/offline -q` | **1,604 passed, 1 skipped** (optional `langchain_aws`), 100 subtests passed, ~25 s |
-| New-module subset + branch coverage | **205 passed, 90.80%** combined coverage (gate 85%) |
+| `pytest test/offline -q` | **1,605 passed, 1 skipped** (optional `langchain_aws`), 100 subtests passed, ~25 s |
+| New-module subset + branch coverage | **206 passed, 90.80%** combined coverage (gate 85%) |
 | `ruff check src/ scripts/` | All checks passed |
 | `bandit -r src/tradingagents -ll -q` | 0 medium+ findings (2 justified `nosec B310`) |
 | `python scripts/dependency_audit.py` | OK, no known vulnerabilities |
 | `scripts/secret_scan.py` | OK, no credentials |
 | Requirements schema | 14 requirements valid |
 
-Test composition of the 205 new tests: structured debate 19, cost/usage 14,
+Test composition of the 206 new tests: structured debate 19, cost/usage 15,
 guardrails 74, sanitisation 27, redaction 16, audit 10, dataflows hardening 10,
 API 22, evaluation 13.
 

@@ -44,6 +44,19 @@ def test_cost_levers_are_environment_overridable(monkeypatch):
     assert config["global_news_article_limit"] == 7
 
 
+def test_data_vendor_categories_can_be_overridden_from_environment(monkeypatch):
+    monkeypatch.setenv("TRADINGAGENTS_CORE_STOCK_APIS", "alpha_vantage")
+    monkeypatch.setenv("TRADINGAGENTS_TECHNICAL_INDICATORS", " alpha_vantage ")
+    monkeypatch.setenv("TRADINGAGENTS_NEWS_DATA", "alpha_vantage")
+    monkeypatch.setenv("TRADINGAGENTS_FUNDAMENTAL_DATA", "")
+    config = build_default_config()
+    assert config["data_vendors"]["core_stock_apis"] == "alpha_vantage"
+    assert config["data_vendors"]["technical_indicators"] == "alpha_vantage"
+    assert config["data_vendors"]["news_data"] == "alpha_vantage"
+    assert config["data_vendors"]["fundamental_data"] == "sec_edgar,yfinance"
+    assert config["data_vendors"]["macro_data"] == "fred"
+
+
 def test_invalid_cost_lever_env_fails_loudly(monkeypatch):
     monkeypatch.setenv("TRADINGAGENTS_MAX_TOOL_ROUNDS", "not-a-number")
     with pytest.raises(ValueError):

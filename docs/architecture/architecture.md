@@ -147,8 +147,8 @@ offline deterministic runner exercises the API without keys or network.
 ## 7. Verification and evaluation
 
 - `test/conftest.py` blocks sockets/DNS/libcurl for non-integration tests.
-- 1,604 offline tests: 1,399 upstream regression + 198 for the new modules
-  (structured debate 19, cost/usage 14, guardrails 74, security/API/evaluation 98).
+- 1,605 offline tests: 1,399 upstream regression + 198 for the new modules
+  (structured debate 19, cost/usage 15, guardrails 74, security/API/evaluation 98).
 - CI: Schema, Offline Test, Static Analysis, Security Gate (Bandit,
   pip-audit with annotations, secret scan, branch coverage ≥ 85% on new modules;
   measured 90.80%).

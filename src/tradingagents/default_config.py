@@ -36,6 +36,18 @@ _ENV_OVERRIDES = {
 }
 
 
+# Data vendor categories selectable through the environment. Yahoo Finance
+# rate-limits shared IPs with HTTP 429/403; switching these to alpha_vantage
+# (with ALPHA_VANTAGE_API_KEY) avoids the dependency without editing config.
+_VENDOR_ENV_OVERRIDES = {
+    "TRADINGAGENTS_CORE_STOCK_APIS": "core_stock_apis",
+    "TRADINGAGENTS_TECHNICAL_INDICATORS": "technical_indicators",
+    "TRADINGAGENTS_FUNDAMENTAL_DATA": "fundamental_data",
+    "TRADINGAGENTS_NEWS_DATA": "news_data",
+    "TRADINGAGENTS_MACRO_DATA": "macro_data",
+    "TRADINGAGENTS_PREDICTION_MARKETS": "prediction_markets",
+}
+
 _BOOL_TRUE = ("true", "1", "yes", "on")
 _BOOL_FALSE = ("false", "0", "no", "off")
 
@@ -76,13 +88,24 @@ def _apply_env_overrides(config: dict) -> dict:
     return config
 
 
+def _apply_vendor_overrides(config: dict) -> dict:
+    """Override ``data_vendors`` categories from TRADINGAGENTS_* env vars."""
+    vendors = config.setdefault("data_vendors", {})
+    for env_var, category in _VENDOR_ENV_OVERRIDES.items():
+        raw = os.environ.get(env_var)
+        if raw is None or not raw.strip():
+            continue
+        vendors[category] = raw.strip()
+    return config
+
+
 def build_default_config() -> dict:
     """The built-in defaults with the TRADINGAGENTS_* environment folded in.
 
     Read when the package is imported, as DEFAULT_CONFIG; call it again to see
     the environment as it is now.
     """
-    return _apply_env_overrides({
+    return _apply_vendor_overrides(_apply_env_overrides({
         "results_dir": os.getenv("TRADINGAGENTS_RESULTS_DIR") or os.path.join(_TRADINGAGENTS_HOME, "logs"),
         "data_cache_dir": os.getenv("TRADINGAGENTS_CACHE_DIR") or os.path.join(_TRADINGAGENTS_HOME, "cache"),
         "memory_log_path": os.getenv("TRADINGAGENTS_MEMORY_LOG_PATH") or os.path.join(_TRADINGAGENTS_HOME, "memory", "trading_memory.md"),
@@ -203,7 +226,7 @@ def build_default_config() -> dict:
             "":     "SPY",         # default for US-listed tickers (no suffix)
         },
 
-    })
+    }))
 
 
 DEFAULT_CONFIG = build_default_config()
