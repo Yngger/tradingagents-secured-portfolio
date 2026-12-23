@@ -30,7 +30,18 @@ def _is_binary(data: bytes) -> bool:
     return b"\x00" in data[:4096]
 
 
+SKIP_FILES = {".env"}
+
+
+def _skip_file(path: Path) -> bool:
+    """Local secret files are never committed or scanned; examples still are."""
+    name = path.name
+    return name in SKIP_FILES or (name.startswith(".env.") and not name.endswith(".example"))
+
+
 def scan_file(path: Path) -> list[tuple[int, tuple[str, ...]]]:
+    if _skip_file(path):
+        return []
     try:
         raw = path.read_bytes()
     except OSError:
