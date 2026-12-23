@@ -6,15 +6,15 @@ Last updated: 2026-12-21.
 
 | Check | Result |
 |---|---|
-| Offline suite | 1,605 passed, 1 skipped (optional `langchain_aws`), 100 subtests passed |
+| Offline suite | 1,610 passed, 1 skipped (optional `langchain_aws`), 100 subtests passed |
 | New-module coverage (branch) | 90.80% (gate 85%) |
-| New-module tests | 206 passed |
+| New-module tests | 208 passed |
 | Ruff (`src/`, `scripts/`) | clean |
 | Bandit (`-ll`) | 0 medium/high findings |
 | Dependency audit | no known vulnerabilities |
 | Secret scan | clean |
 | Requirements schema | 14 requirements valid |
-| Live end-to-end verification | 3 real DeepSeek + SEC EDGAR runs; final API job `Overweight`, `guard_passed=true`, 11 calls / 119,636 tokens, audit valid; evidence `docs/evidence/live/` |
+| Live end-to-end verification | 4 real DeepSeek runs; run3 via secure API `Overweight`, `guard_passed=true`, 11 calls / 119,636 tokens, audit valid; run4 with Alpha Vantage free key + SEC EDGAR (market+fundamentals) produced real OHLCV/indicators and 8 cards (post-fix gate check passes `Overweight` 2.5%); evidence `docs/evidence/live/` |
 
 ## Requirements
 
@@ -38,8 +38,9 @@ Last updated: 2026-12-21.
    multi-user production use.
 5. Paper-portfolio demo is synthetic and underperforms buy-and-hold by design of
    the 10% cap; real evaluation needs exported decisions and prices.
-6. Live runs from this network used the fundamentals analyst because Yahoo
-   Finance returned HTTP 429 for price/news; a market+news live run needs a
-   working market/news vendor (Yahoo availability or an Alpha Vantage key).
-7. Live verification is a 3-run smoke check, not a ten-run Before/After cost
+6. Yahoo Finance returned HTTP 429/403 from this network; market data now works
+   through Alpha Vantage's free `TIME_SERIES_DAILY` fallback (run4). Alpha
+   Vantage `NEWS_SENTIMENT` is premium on free plans, so the news analyst still
+   needs Yahoo or a paid key. Alpha Vantage free tier is ≈25 requests/day.
+7. Live verification is a 4-run smoke check, not a ten-run Before/After cost
    benchmark; the 8/8/3 defaults still lack a locally re-measured token delta.

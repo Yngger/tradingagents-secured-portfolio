@@ -217,6 +217,22 @@ def test_explicit_suggested_size_wins_over_hard_cap_and_scenario_weights():
     assert result.details["value"] == 5.0
 
 
+def test_decimal_explicit_size_is_parsed_not_split_at_the_dot():
+    text = (
+        "**Rating**: Overweight\n\n**Executive Summary**: Suggested position size: 2.5% of portfolio "
+        "for the initial starter tranche; total NVDA exposure capped at 5% of portfolio until the next print."
+    )
+    result = check_position_size(text)
+    assert result.passed is True
+    assert result.details["value"] == 2.5
+
+
+def test_decimal_explicit_size_over_cap_is_vetoed():
+    result = check_position_size("Suggested position size: 10.5% of portfolio.")
+    assert result.passed is False
+    assert result.reason == VETO_SIZING_OVER_CAP
+
+
 def test_quoted_allocation_word_later_is_not_an_explicit_size_label():
     text = (
         "**Rating**: Overweight\n\n**Executive Summary**: Suggested position size: 4% of portfolio "

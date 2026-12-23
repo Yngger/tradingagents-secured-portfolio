@@ -33,7 +33,7 @@ and a reproducible offline evaluation harness.
 | **Secure API** | FastAPI service (`[api]` extra): hashed constant-time API keys, per-key sliding-window rate limit, pending-job cap, declared + chunked body-size caps, strict validation (path-traversal ticker rejection), owner-scoped jobs with idempotency, security headers on every response, sandboxed report CSP, uniform errors. | `src/tradingagents/api/`, `test_api_security.py`, `docs/architecture/adr/002-secure-api-boundary.md` |
 | **SAST & supply-chain loop** | Triaged 5 Bandit medium findings: switched external XML parsing to `defusedxml`, enforced HTTPS in vendor openers, replaced string-built SQL, reworded one false-positive prompt; added pip-audit annotation wrapper, secret scanner, and fixed 4 dependency findings (soupsieve CVEs + runner setuptools). | `docs/security/security-test-report.md` |
 | **Offline evaluation** | Deterministic paper-portfolio simulator: decisions execute at the next bar open (no lookahead), 10% cap, 5 bps costs, `REVIEW` never traded, metrics for return/CAGR/volatility/Sharpe/drawdown/turnover/hit-rate/benchmark. | `evaluation/paper.py`, `docs/evaluation/`, `test_evaluation_paper.py` |
-| **Verification** | **1,605 offline tests passed** (1 skipped optional extra), **206 tests** for the new modules, **90.80% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
+| **Verification** | **1,610 offline tests passed** (1 skipped optional extra), **211 tests** for the new modules, **90.80% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
 
 ---
 
@@ -161,6 +161,7 @@ secure API, report and audit chain were exercised for real.
 | run1 | `scripts/live_verify.py` (direct graph) | 8 Osborn cards (4 bull / 4 bear), debate `max_rounds`; guardrail `REVIEW` (real summary raised `sizing_ambiguous`) → parser fixed | 10 calls · 109,288 tokens · 217 s |
 | run2 | secure API job | succeeded, per-agent usage captured; guardrail `REVIEW` from quoted `"allocation"` false match → regex fixed | 11 calls · 110,699 tokens |
 | run3 | secure API job | succeeded, **published `Overweight`, `guard_passed=true`**, report under `sandbox` CSP, no-key `/metrics` → 401, audit chain valid | 11 calls · **119,636 tokens** |
+| run4 | direct graph, `market,fundamentals` via Alpha Vantage free key + SEC EDGAR | real OHLCV/indicators + filings; 8 cards; post-fix offline gate check passes `Overweight` 2.5% | 19 calls · 233,503 tokens · 413 s |
 
 ### If Yahoo Finance returns HTTP 429/403
 
@@ -174,14 +175,18 @@ three ways around it:
    export ALPHA_VANTAGE_API_KEY="..."
    export TRADINGAGENTS_CORE_STOCK_APIS=alpha_vantage
    export TRADINGAGENTS_TECHNICAL_INDICATORS=alpha_vantage
-   export TRADINGAGENTS_NEWS_DATA=alpha_vantage
    # keep point-in-time filings on SEC EDGAR first:
    export TRADINGAGENTS_FUNDAMENTAL_DATA=sec_edgar,alpha_vantage
    ```
 
+   The adapter tries `TIME_SERIES_DAILY_ADJUSTED` and falls back to the free
+   `TIME_SERIES_DAILY` endpoint when Alpha Vantage reports that the adjusted
+   endpoint is premium. `NEWS_SENTIMENT` is premium on the free plan, so keep
+   `news_data` on yfinance or use a paid Alpha Vantage key; run
+   `market,fundamentals` with a free key. Free tier is rate-limited
+   (≈25 requests/day, 1 req/s), so run one ticker at a time and persist the cache.
    `TRADINGAGENTS_MACRO_DATA` and `TRADINGAGENTS_PREDICTION_MARKETS` are also
-   overridable. Alpha Vantage's free tier is rate-limited (≈25 requests/day),
-   so run one ticker at a time and persist the cache.
+   overridable.
 2. **Use a proxy/VPN** — if a proxy is available (e.g. Clash on the Windows host
    reachable from WSL), export `HTTPS_PROXY`/`HTTP_PROXY` pointing at it, then
    verify with `curl -I "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?range=5d&interval=1d"`.
@@ -195,7 +200,7 @@ three ways around it:
 The live smoke run used option 4 — the fundamentals analyst with real SEC EDGAR
 filings — which needs no Yahoo access.
 
-Evidence: `docs/evidence/live/{run1_initial,run2_api,run3_api}/` and
+Evidence: `docs/evidence/live/{run1_initial,run2_api,run3_api,run4_alpha}/` and
 `docs/testing/test-strategy.md` §6. Both parser bugs found by real runs now have
 offline regression tests (`test_guardrails.py`, 74 tests). This is a live smoke
 verification; the ten-run Before/After cost benchmark has **not** been re-run.
@@ -217,7 +222,7 @@ src/tradingagents/
   dataflows/       vendor routing; HTTPS/XXE hardening applied
   memory/          decision log, reflection, settlement
 src/cli/           "tradingagents" CLI (upstream)
-test/offline/      1,605 deterministic tests (upstream 1,399 + 206 new)
+test/offline/      1,610 deterministic tests (upstream 1,399 + 211 new)
 test/live/         integration tests (real key, skipped by default)
 docs/requirements/ 14 requirements (FR/GRD/SEC/QA/OBS) + JSON schema
 docs/architecture/ architecture overview + ADR 001–006

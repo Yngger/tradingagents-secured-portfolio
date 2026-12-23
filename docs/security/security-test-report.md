@@ -13,7 +13,7 @@ Local evidence environment: Linux (WSL2), Python 3.14.4, pytest 9.2.0, Bandit
 | Secret scan | `python scripts/secret_scan.py` | **PASS** — 0 possible credentials |
 | New-module test suite | `pytest test/offline/test_structured_debate.py test/offline/test_cost_and_usage.py test/offline/test_guardrails.py test/offline/test_security_*.py test/offline/test_api_security.py test/offline/test_evaluation_paper.py` | **PASS** — 206 tests |
 | Coverage gate | `--cov=tradingagents.debate --cov=tradingagents.telemetry --cov=tradingagents.guardrails --cov=tradingagents.security --cov=tradingagents.api --cov=tradingagents.evaluation --cov-branch --cov-fail-under=85` | **PASS** — **90.80%** combined branch coverage |
-| Offline regression | `pytest test/offline -q` | **PASS** — **1,605 passed, 1 skipped** (optional `langchain_aws`) |
+| Offline regression | `pytest test/offline -q` | **PASS** — **1,610 passed, 1 skipped** (optional `langchain_aws`) |
 | Lint | `ruff check src/ scripts/` | **PASS** |
 | Schema validation | `python scripts/validate_requirements.py` | **PASS** — 14 requirements |
 | Live end-to-end (SEC-03/OBS-01) | real DeepSeek + SEC EDGAR via secure API, `docs/evidence/live/run3_api/` | **PASS** — job succeeded (`Overweight`, `guard_passed=true`, 11 calls / 119,636 tokens); no-key `/metrics` 401; report sandbox CSP; audit chain valid (5 entries) |

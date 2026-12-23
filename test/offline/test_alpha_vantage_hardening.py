@@ -159,6 +159,50 @@ def test_empty_body_still_passes_through(monkeypatch):
     assert avs.get_stock("IBM", "2024-05-09", "2024-05-10") == ""
 
 
+def test_premium_adjusted_endpoint_falls_back_to_free_daily_series(monkeypatch):
+    from tradingagents.dataflows.vendors.alpha_vantage.common import AlphaVantageRateLimitError
+
+    calls = []
+
+    def fake_request(function_name, params):
+        calls.append((function_name, dict(params)))
+        if function_name == "TIME_SERIES_DAILY_ADJUSTED":
+            raise AlphaVantageRateLimitError(
+                "Alpha Vantage rate limit exceeded: premium endpoint"
+            )
+        return _DAILY_CSV
+
+    monkeypatch.setattr(avs, "_make_api_request", fake_request)
+    out = avs.get_stock("NVDA", "2024-05-09", "2024-05-10")
+    assert [name for name, _ in calls] == ["TIME_SERIES_DAILY_ADJUSTED", "TIME_SERIES_DAILY"]
+    assert calls[1][1]["symbol"] == "NVDA"
+    assert "2024-05-10" in out and "2024-05-13" not in out
+
+
+def test_quota_rate_limit_does_not_fall_back(monkeypatch):
+    from tradingagents.dataflows.vendors.alpha_vantage.common import AlphaVantageRateLimitError
+
+    def fake_request(function_name, params):
+        raise AlphaVantageRateLimitError("Alpha Vantage rate limit exceeded: 25 requests per day")
+
+    monkeypatch.setattr(avs, "_make_api_request", fake_request)
+    with pytest.raises(AlphaVantageRateLimitError):
+        avs.get_stock("NVDA", "2024-05-09", "2024-05-10")
+
+
+def test_premium_paid_key_does_not_call_daily_fallback(monkeypatch):
+    calls = []
+
+    def fake_request(function_name, params):
+        calls.append(function_name)
+        return _DAILY_CSV
+
+    monkeypatch.setattr(avs, "_make_api_request", fake_request)
+    out = avs.get_stock("NVDA", "2024-05-09", "2024-05-10")
+    assert calls == ["TIME_SERIES_DAILY_ADJUSTED"]
+    assert "2024-05-09" in out
+
+
 def test_request_error_message_carries_no_key(monkeypatch):
     # Alpha Vantage also sends its key in the URL (#1324).
     import requests

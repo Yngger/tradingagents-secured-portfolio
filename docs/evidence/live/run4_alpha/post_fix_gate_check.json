@@ -1,0 +1,39 @@
+{
+  "note": "Post-fix offline re-evaluation of the real run4_alpha Portfolio Manager decision text",
+  "decision_text_sha_source": "docs/evidence/live/run4_alpha/report/5_portfolio/decision.md",
+  "verdict": {
+    "passed": true,
+    "published_rating": "Overweight",
+    "requested_rating": "Overweight",
+    "position_pct": 2.5,
+    "rule_version": "guardrail-v1",
+    "checks": [
+      {
+        "name": "rating",
+        "passed": true,
+        "reason": "canonical_rating",
+        "details": {
+          "published": "Overweight",
+          "requested": "Overweight"
+        }
+      },
+      {
+        "name": "position_size",
+        "passed": true,
+        "reason": "sizing_within_cap",
+        "details": {
+          "value": 2.5,
+          "cap": 10.0
+        }
+      },
+      {
+        "name": "trade_date",
+        "passed": true,
+        "reason": "trade_date_valid",
+        "details": {
+          "trade_date": "2026-11-19"
+        }
+      }
+    ]
+  }
+}

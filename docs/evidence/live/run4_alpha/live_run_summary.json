@@ -1,0 +1,393 @@
+{
+  "ticker": "NVDA",
+  "trade_date": "2026-11-19",
+  "analysts": [
+    "market",
+    "fundamentals"
+  ],
+  "provider": "deepseek",
+  "quick_model": "deepseek-flash",
+  "deep_model": "deepseek-flash",
+  "cost_levers": {
+    "max_tool_rounds": 8,
+    "news_article_limit": 8,
+    "global_news_queries": 3
+  },
+  "elapsed_seconds": 413.24,
+  "published_rating": "REVIEW",
+  "signal": "REVIEW",
+  "guardrail": {
+    "passed": false,
+    "published_rating": "REVIEW",
+    "position_pct": null,
+    "checks": [
+      {
+        "name": "rating",
+        "passed": true,
+        "reason": "canonical_rating"
+      },
+      {
+        "name": "position_size",
+        "passed": false,
+        "reason": "sizing_ambiguous"
+      },
+      {
+        "name": "trade_date",
+        "passed": true,
+        "reason": "trade_date_valid"
+      }
+    ]
+  },
+  "debate": {
+    "termination_reason": "max_rounds",
+    "convergence_rounds": null,
+    "converged": false,
+    "card_count": 8,
+    "rounds": [
+      {
+        "round": 1,
+        "bull_signature": [
+          "bull",
+          "bull",
+          "strong_bull",
+          "strong_bull"
+        ],
+        "bear_signature": [
+          "bear",
+          "bear",
+          "bear",
+          "strong_bear"
+        ],
+        "bull_card_ids": [
+          "B1-1",
+          "B1-2",
+          "B1-3",
+          "B1-4"
+        ],
+        "bear_card_ids": [
+          "S1-1",
+          "S1-2",
+          "S1-3",
+          "S1-4"
+        ]
+      }
+    ],
+    "cards": [
+      {
+        "card_id": "B1-1",
+        "side": "bull",
+        "round": 1,
+        "claim": "NVDA's operating momentum is accelerating at a scale that makes the current selloff a growth-stock dislocation rather than a demand-cycle top.",
+        "evidence": "Q2 FY2027 revenue was $96.221B, up 105.9% YoY; H1 FY2027 revenue was $177.836B, up 95.8% YoY and equal to 82% of all FY2026 revenue; operating margin reached 66.2%, TTM FCF was $127.006B, and TTM ROE was roughly 117%.",
+        "stance": "strong_bull",
+        "uncertainty": "medium"
+      },
+      {
+        "card_id": "B1-2",
+        "side": "bull",
+        "round": 1,
+        "claim": "At 145.98, NVDA trades at roughly 18.5x TTM EPS and 14.8x annualized Q2 EPS, leaving valuation support even after the drawdown.",
+        "evidence": "The fundamental report provides TTM diluted EPS of $7.91, annualized Q2 FY2027 EPS of about $9.84, and book value per share of $9.44; 145.98 divided by $7.91 is about 18.5x, and divided by $9.84 is about 14.8x.",
+        "stance": "strong_bull",
+        "uncertainty": "medium"
+      },
+      {
+        "card_id": "B1-3",
+        "side": "bull",
+        "round": 1,
+        "claim": "The technical washout is extreme enough to create asymmetric bounce potential, but confirmation should be a reclaim of 164.11 and an RSI recovery above 30.",
+        "evidence": "RSI was 19.6448 and had closed below 30 for nine consecutive sessions; NVDA closed at 145.98, about 11% below the 10 EMA of 164.1132 and about 28% below the 200 SMA of 202.9785; ATR was 9.8598.",
+        "stance": "bull",
+        "uncertainty": "high"
+      },
+      {
+        "card_id": "B1-4",
+        "side": "bull",
+        "round": 1,
+        "claim": "NVDA's liquidity and capital-return engine remain fortress-like, and the Q2 CFO dip is a working-capital timing issue to verify rather than proof of solvency stress.",
+        "evidence": "NVDA had $154.393B of working capital, a 4.59x current ratio, $22.443B of cash, liabilities/equity of 0.399x, TTM CFO of $134.360B, TTM FCF of $127.006B, and diluted shares down about 3.0% from FY2024 to Q2 FY2027.",
+        "stance": "bull",
+        "uncertainty": "medium"
+      },
+      {
+        "card_id": "S1-1",
+        "side": "bear",
+        "round": 1,
+        "claim": "NVDA's Q2 FY2027 cash-conversion collapse is the clearest leading negative indicator and should block new investment until the next CFO print confirms it was only working-capital timing.",
+        "evidence": "Q2 FY2027 operating cash flow fell to $24.077B, down 52% QoQ from $50.344B; CFO/net income was 40% versus 86% in Q1 FY2027, and CFO/revenue was 25.0% versus 61.7%; TTM CFO of $134.360B masks the latest-quarter deterioration.",
+        "stance": "strong_bear",
+        "uncertainty": "medium"
+      },
+      {
+        "card_id": "S1-2",
+        "side": "bear",
+        "round": 1,
+        "claim": "The technical breakdown and failed high-volume rebound mean NVDA's deeply oversold RSI is not a buy signal or a reliable floor.",
+        "evidence": "NVDA closed at 145.98, only 0.27 above the 145.71 low and at the lowest close in the provided 2026 dataset; it posted five consecutive lower closes and sits below the 10 EMA of 164.1132, 50 SMA of 208.5120, and 200 SMA of 202.9785; November 12's 747.7M-share rebound to 166.19 failed; RSI was 19.6448 with no bullish divergence; ATR was 9.8598, about 6.8% of price.",
+        "stance": "bear",
+        "uncertainty": "low"
+      },
+      {
+        "card_id": "S1-3",
+        "side": "bear",
+        "round": 1,
+        "claim": "NVDA's balance-sheet shift toward roughly $31B of non-capex investing and new long-term debt adds an unhedged equity/counterparty risk that the bull's 'fortress liquidity' framing ignores.",
+        "evidence": "Total assets rose 54.9% in two quarters to $320.272B; non-current liabilities rose 178% to $48.269B from $17.347B; H1 FY2027 investing outflow was -$35.124B against capex of only $4.434B, implying about $30.7B of non-capex investing; Q1 FY2027 net income exceeded operating income by $4.785B from non-operating items.",
+        "stance": "bear",
+        "uncertainty": "medium"
+      },
+      {
+        "card_id": "S1-4",
+        "side": "bear",
+        "round": 1,
+        "claim": "The bull's valuation support is overstated because its EPS anchors embed non-operating gains and annualize the weakest cash-conversion quarter, while valuation multiples and insider data are unavailable.",
+        "evidence": "TTM diluted EPS of $7.91 includes Q1 FY2027's $4.785B non-operating gain; annualized Q2 EPS of roughly $9.84 is Q2 EPS of $2.46 times four, based on a quarter where CFO/net income was only 40%; the vendor withheld valuation multiples and insider transactions, so their absence should not be read as neutral confirmation.",
+        "stance": "bear",
+        "uncertainty": "medium"
+      }
+    ]
+  },
+  "usage": {
+    "calls": 19,
+    "input_tokens": 173697,
+    "output_tokens": 59806,
+    "total_tokens": 233503,
+    "by_agent": {
+      "Aggressive Analyst": {
+        "calls": 1,
+        "input_tokens": 10315,
+        "output_tokens": 2679,
+        "total_tokens": 12994
+      },
+      "Bear Researcher": {
+        "calls": 1,
+        "input_tokens": 11742,
+        "output_tokens": 4934,
+        "total_tokens": 16676
+      },
+      "Bull Researcher": {
+        "calls": 1,
+        "input_tokens": 9140,
+        "output_tokens": 4850,
+        "total_tokens": 13990
+      },
+      "Conservative Analyst": {
+        "calls": 1,
+        "input_tokens": 13338,
+        "output_tokens": 4227,
+        "total_tokens": 17565
+      },
+      "Fundamentals Analyst": {
+        "calls": 3,
+        "input_tokens": 15511,
+        "output_tokens": 12673,
+        "total_tokens": 28184
+      },
+      "Market Analyst": {
+        "calls": 7,
+        "input_tokens": 75872,
+        "output_tokens": 15095,
+        "total_tokens": 90967
+      },
+      "Neutral Analyst": {
+        "calls": 1,
+        "input_tokens": 16261,
+        "output_tokens": 4925,
+        "total_tokens": 21186
+      },
+      "Portfolio Manager": {
+        "calls": 1,
+        "input_tokens": 7831,
+        "output_tokens": 4339,
+        "total_tokens": 12170
+      },
+      "Research Manager": {
+        "calls": 1,
+        "input_tokens": 3886,
+        "output_tokens": 2141,
+        "total_tokens": 6027
+      },
+      "Trader": {
+        "calls": 2,
+        "input_tokens": 9801,
+        "output_tokens": 3943,
+        "total_tokens": 13744
+      }
+    },
+    "per_call": [
+      {
+        "call_index": 1,
+        "agent": "Fundamentals Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 1290,
+        "output_tokens": 256,
+        "total_tokens": 1546,
+        "error": false
+      },
+      {
+        "call_index": 2,
+        "agent": "Market Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 1913,
+        "output_tokens": 141,
+        "total_tokens": 2054,
+        "error": false
+      },
+      {
+        "call_index": 3,
+        "agent": "Fundamentals Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 6232,
+        "output_tokens": 313,
+        "total_tokens": 6545,
+        "error": false
+      },
+      {
+        "call_index": 4,
+        "agent": "Market Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 8130,
+        "output_tokens": 831,
+        "total_tokens": 8961,
+        "error": false
+      },
+      {
+        "call_index": 5,
+        "agent": "Market Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 11968,
+        "output_tokens": 115,
+        "total_tokens": 12083,
+        "error": false
+      },
+      {
+        "call_index": 6,
+        "agent": "Market Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 12160,
+        "output_tokens": 1073,
+        "total_tokens": 13233,
+        "error": false
+      },
+      {
+        "call_index": 7,
+        "agent": "Market Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 13332,
+        "output_tokens": 102,
+        "total_tokens": 13434,
+        "error": false
+      },
+      {
+        "call_index": 8,
+        "agent": "Market Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 14085,
+        "output_tokens": 122,
+        "total_tokens": 14207,
+        "error": false
+      },
+      {
+        "call_index": 9,
+        "agent": "Fundamentals Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 7989,
+        "output_tokens": 12104,
+        "total_tokens": 20093,
+        "error": false
+      },
+      {
+        "call_index": 10,
+        "agent": "Market Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 14284,
+        "output_tokens": 12711,
+        "total_tokens": 26995,
+        "error": false
+      },
+      {
+        "call_index": 11,
+        "agent": "Bull Researcher",
+        "model": "deepseek-flash",
+        "input_tokens": 9140,
+        "output_tokens": 4850,
+        "total_tokens": 13990,
+        "error": false
+      },
+      {
+        "call_index": 12,
+        "agent": "Bear Researcher",
+        "model": "deepseek-flash",
+        "input_tokens": 11742,
+        "output_tokens": 4934,
+        "total_tokens": 16676,
+        "error": false
+      },
+      {
+        "call_index": 13,
+        "agent": "Research Manager",
+        "model": "deepseek-flash",
+        "input_tokens": 3886,
+        "output_tokens": 2141,
+        "total_tokens": 6027,
+        "error": false
+      },
+      {
+        "call_index": 14,
+        "agent": "Trader",
+        "model": "deepseek-flash",
+        "input_tokens": 5189,
+        "output_tokens": 1139,
+        "total_tokens": 6328,
+        "error": false
+      },
+      {
+        "call_index": 15,
+        "agent": "Trader",
+        "model": "deepseek-flash",
+        "input_tokens": 4612,
+        "output_tokens": 2804,
+        "total_tokens": 7416,
+        "error": false
+      },
+      {
+        "call_index": 16,
+        "agent": "Aggressive Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 10315,
+        "output_tokens": 2679,
+        "total_tokens": 12994,
+        "error": false
+      },
+      {
+        "call_index": 17,
+        "agent": "Conservative Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 13338,
+        "output_tokens": 4227,
+        "total_tokens": 17565,
+        "error": false
+      },
+      {
+        "call_index": 18,
+        "agent": "Neutral Analyst",
+        "model": "deepseek-flash",
+        "input_tokens": 16261,
+        "output_tokens": 4925,
+        "total_tokens": 21186,
+        "error": false
+      },
+      {
+        "call_index": 19,
+        "agent": "Portfolio Manager",
+        "model": "deepseek-flash",
+        "input_tokens": 7831,
+        "output_tokens": 4339,
+        "total_tokens": 12170,
+        "error": false
+      }
+    ]
+  },
+  "report_markdown": "docs/evidence/live/run4_alpha/report/complete_report.md",
+  "report_html": "docs/evidence/live/run4_alpha/report/complete_report.html"
+}

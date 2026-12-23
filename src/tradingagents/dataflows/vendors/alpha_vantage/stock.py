@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from tradingagents.dataflows.vendors.alpha_vantage.common import (
+    AlphaVantageRateLimitError,
     _filter_csv_by_date_range,
     _make_api_request,
 )
@@ -37,6 +38,19 @@ def get_stock(
         "datatype": "csv",
     }
 
-    response = _make_api_request("TIME_SERIES_DAILY_ADJUSTED", params)
+    try:
+        response = _make_api_request("TIME_SERIES_DAILY_ADJUSTED", params)
+    except AlphaVantageRateLimitError as exc:
+        # TIME_SERIES_DAILY_ADJUSTED is a premium endpoint on current Alpha
+        # Vantage plans. A free key still serves TIME_SERIES_DAILY; fall back
+        # only for the premium-entitlement notice, never for a quota limit.
+        if "premium" not in str(exc).lower():
+            raise
+        request_params = {
+            "symbol": symbol,
+            "outputsize": outputsize,
+            "datatype": "csv",
+        }
+        response = _make_api_request("TIME_SERIES_DAILY", request_params)
 
     return _filter_csv_by_date_range(response, start_date, end_date)

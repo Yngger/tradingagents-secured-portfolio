@@ -91,7 +91,7 @@ _EXPLICIT_SIZE_RE = re.compile(
     r"suggested\s+allocation|target\s+allocation)\b\s*(?::|=)\s*"
     r"(?:is|at|of|to|about|around|approximately|roughly|up\s+to)?\s*"
     r"|\ballocate\b\s*(?:about|around|approximately|roughly)?\s*)"
-    r"(?P<window>[^.\;\n(,]{0,40})"
+    r"(?P<window>(?:[^.;\n(,]|\.(?=\d)){0,40})"
 )
 
 
