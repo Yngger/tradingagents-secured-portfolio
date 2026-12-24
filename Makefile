@@ -30,11 +30,15 @@ coverage:
 	       test/offline/test_api_security.py \
 	       test/offline/test_evaluation_paper.py \
 	       test/offline/test_vendors_twelvedata_eastmoney.py \
+	       test/offline/test_snapshot_fallback.py \
+	       test/offline/test_derived_fundamentals.py \
 	       --cov=tradingagents.debate --cov=tradingagents.telemetry \
 	       --cov=tradingagents.guardrails --cov=tradingagents.security \
 	       --cov=tradingagents.api --cov=tradingagents.evaluation \
 	       --cov=tradingagents.dataflows.vendors.twelvedata \
 	       --cov=tradingagents.dataflows.vendors.eastmoney \
+	       --cov=tradingagents.dataflows.vendors.derived_fundamentals \
+	       --cov=tradingagents.dataflows.snapshot_fallback \
 	       --cov-branch --cov-fail-under=85 -q
 
 evaluate:

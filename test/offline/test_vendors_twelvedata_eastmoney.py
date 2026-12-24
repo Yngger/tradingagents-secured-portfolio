@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import pandas as pd
@@ -15,6 +15,13 @@ from tradingagents.dataflows.errors import (
     VendorUnavailableError,
 )
 from tradingagents.dataflows.vendors import eastmoney, twelvedata
+
+
+@pytest.fixture(autouse=True)
+def _clear_twelve_data_cache():
+    twelvedata.clear_cache()
+    yield
+    twelvedata.clear_cache()
 
 
 class _FakeResponse:
@@ -145,7 +152,9 @@ def test_twelve_data_indicator_maps_endpoints_and_fields(monkeypatch):
     monkeypatch.setattr(twelvedata, "get_scrubbed", fake_get)
     out = twelvedata.get_indicator("AAPL", "rsi", "2026-12-19", 5)
     assert captured["path"] == "rsi"
-    assert captured["params"]["start_date"] == "2026-12-14"
+    assert captured["params"]["start_date"] == (
+        datetime(2026, 12, 19) - timedelta(days=400)
+    ).strftime("%Y-%m-%d")
     assert captured["params"]["end_date"] == "2026-12-19"
     assert "2026-12-17: 40.2500" in out
     assert "2026-12-18: 45.5000" in out
@@ -165,10 +174,90 @@ def test_twelve_data_indicator_maps_endpoints_and_fields(monkeypatch):
 def test_twelve_data_indicator_unsupported_and_empty(monkeypatch):
     monkeypatch.setenv("TWELVE_DATA_API_KEY", "td-secret-key-123")
     with pytest.raises(NoMarketDataError):
-        twelvedata.get_indicator("AAPL", "vwma", "2026-12-19", 5)
+        twelvedata.get_indicator("AAPL", "mfi", "2026-12-19", 5)
     monkeypatch.setattr(twelvedata, "get_scrubbed", lambda *a, **k: _FakeResponse(_payload([])))
     with pytest.raises(NoMarketDataError):
         twelvedata.get_indicator("AAPL", "rsi", "2026-12-19", 5)
+
+
+def test_twelve_data_200_sma_uses_warmup_and_is_requested_correctly(monkeypatch):
+    monkeypatch.setenv("TWELVE_DATA_API_KEY", "td-secret-key-123")
+    captured = {}
+
+    def fake_get(url, params, timeout, secret):
+        captured.update(params)
+        return _FakeResponse(_payload([
+            {"datetime": "2026-12-18", "sma": "150.5"},
+            {"datetime": "2026-12-17", "sma": "149.5"},
+            {"datetime": "2026-10-01", "sma": "120.0"},
+        ]))
+
+    monkeypatch.setattr(twelvedata, "get_scrubbed", fake_get)
+    out = twelvedata.get_indicator("SPCX", "close_200_sma", "2026-12-24", 10)
+    assert captured["time_period"] == 200
+    assert captured["start_date"] == (
+        datetime(2026, 12, 24) - timedelta(days=400)
+    ).strftime("%Y-%m-%d")
+    assert "2026-12-18: 150.5000" in out
+    assert "2026-10-01" not in out
+
+
+def test_twelve_data_macd_variants_share_one_cached_request(monkeypatch):
+    monkeypatch.setenv("TWELVE_DATA_API_KEY", "td-secret-key-123")
+    calls = []
+
+    def fake_get(url, params, timeout, secret):
+        calls.append(params)
+        return _FakeResponse(_payload([
+            {"datetime": "2026-12-18", "macd": "-1.2", "macd_signal": "-1.0", "macd_hist": "-0.2"}
+        ]))
+
+    monkeypatch.setattr(twelvedata, "get_scrubbed", fake_get)
+    assert "-1.2000" in twelvedata.get_indicator("AAPL", "macd", "2026-12-19", 40)
+    assert "-1.0000" in twelvedata.get_indicator("AAPL", "macds", "2026-12-19", 30)
+    assert "-0.2000" in twelvedata.get_indicator("AAPL", "macdh", "2026-12-19", 20)
+    assert len(calls) == 1
+
+
+def test_twelve_data_vwma_is_computed_locally(monkeypatch):
+    monkeypatch.setenv("TWELVE_DATA_API_KEY", "td-secret-key-123")
+    rows = []
+    for index in range(30):
+        day = (datetime(2026, 11, 20) + timedelta(days=index)).strftime("%Y-%m-%d")
+        rows.append((day, 100.0 + index, 101.0 + index, 99.0 + index, 100.0 + index, 1000.0 + index))
+    monkeypatch.setattr(twelvedata, "_time_series_rows", lambda symbol, start, end: rows)
+    out = twelvedata.get_indicator("AAPL", "vwma", "2026-12-19", 5, time_period=5)
+    assert "## vwma values from 2026-12-14 to 2026-12-19:" in out
+    assert "2026-12-19:" in out
+    assert "2026-12-13:" not in out
+
+
+def test_twelve_data_retries_rate_limit_then_succeeds(monkeypatch):
+    monkeypatch.setenv("TWELVE_DATA_API_KEY", "td-secret-key-123")
+    monkeypatch.setattr(twelvedata, "MAX_RETRIES", 2)
+    sleeps = []
+    monkeypatch.setattr(twelvedata, "_SLEEP", sleeps.append)
+    answers = [
+        {"status": "error", "code": 429, "message": "API limit reached"},
+        {"status": "error", "code": 429, "message": "API limit reached"},
+        _payload([{"datetime": "2026-12-18", "open": "1", "high": "2", "low": "1", "close": "2", "volume": "10"}]),
+    ]
+    monkeypatch.setattr(twelvedata, "get_scrubbed", lambda *a, **k: _FakeResponse(answers.pop(0)))
+    out = twelvedata.get_stock("AAPL", "2026-12-15", "2026-12-18")
+    assert "2026-12-18" in out
+    assert sleeps == [2.0, 4.0]
+
+
+def test_twelve_data_rate_limit_exhausts_and_raises(monkeypatch):
+    monkeypatch.setenv("TWELVE_DATA_API_KEY", "td-secret-key-123")
+    monkeypatch.setattr(twelvedata, "MAX_RETRIES", 1)
+    monkeypatch.setattr(twelvedata, "_SLEEP", lambda seconds: None)
+    monkeypatch.setattr(
+        twelvedata, "get_scrubbed",
+        lambda *a, **k: _FakeResponse({"status": "error", "code": 429, "message": "API limit reached"}),
+    )
+    with pytest.raises(VendorUnavailableError):
+        twelvedata.get_stock("AAPL", "2026-12-15", "2026-12-18")
 
 
 # --- Eastmoney -------------------------------------------------------------

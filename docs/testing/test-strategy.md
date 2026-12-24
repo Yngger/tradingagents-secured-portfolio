@@ -47,15 +47,15 @@ Environment: Linux, Python 3.14.4, FastAPI 0.168.3, pytest 9.2.0.
 
 | Check | Result |
 |---|---|
-| `pytest test/offline -q` | **1,623 passed, 1 skipped** (optional `langchain_aws`), 100 subtests passed, ~25 s |
-| New-module subset + branch coverage | **221 passed, 90.25%** combined coverage (gate 85%); plus 3 new Alpha Vantage fallback tests in the existing vendor suite → **224 new tests** |
+| `pytest test/offline -q` | **1,643 passed, 1 skipped** (optional `langchain_aws`), 100 subtests passed, ~25 s |
+| New-module subset + branch coverage | **241 passed, 88.39%** combined coverage (gate 85%); plus 3 new Alpha Vantage fallback tests in the existing vendor suite → **244 new tests** |
 | `ruff check src/ scripts/` | All checks passed |
 | `bandit -r src/tradingagents -ll -q` | 0 medium+ findings (2 justified `nosec B310`) |
 | `python scripts/dependency_audit.py` | OK, no known vulnerabilities |
 | `scripts/secret_scan.py` | OK, no credentials |
 | Requirements schema | 14 requirements valid |
 
-Test composition of the 224 new tests: structured debate 19, cost/usage 15,
+Test composition of the 244 new tests: structured debate 19, cost/usage 15,
 guardrails 76, sanitisation 27, redaction 16, audit 10, dataflows hardening 10,
 API 22, evaluation 13.
 
@@ -76,7 +76,7 @@ API 22, evaluation 13.
 ## 5. Coverage policy
 
 - CI enforces **≥ 85% branch coverage** on the new modules; current total is
-  **90.25%**.
+  **88.39%**.
 - `api/runner.py`'s real `GraphRunner` is a thin wrapper over the full graph and
   is not unit-tested offline (needs provider credentials); its contract is
   covered via injected runners.

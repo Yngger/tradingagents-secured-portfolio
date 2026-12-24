@@ -12,6 +12,7 @@ from langgraph.prebuilt import InjectedState
 from tradingagents.dataflows.date_window import as_of, as_of_window
 from tradingagents.dataflows.errors import NoMarketDataError, VendorUnavailableError
 from tradingagents.dataflows.router import no_data_available, route_to_vendor, vendor_unavailable
+from tradingagents.dataflows.snapshot_fallback import build_vendor_market_snapshot
 from tradingagents.dataflows.vendors.yahoo.snapshot import build_verified_market_snapshot
 from tradingagents.security.sanitize import sanitize_untrusted_text
 
@@ -95,11 +96,19 @@ def get_verified_market_snapshot(
     price levels, Bollinger bands, RSI, MACD, moving averages, support /
     resistance, or historical comparisons, and treat it as the source of truth.
     """
-    # An exception out of a tool would end the run.
+    # An exception out of a tool would end the run. Yahoo is the primary
+    # verifier; when it is rate limited or unreachable, fall back to the
+    # configured market-data vendor chain (Twelve Data/Eastmoney/Alpha).
+    analysis_date = as_of(curr_date, trade_date)
     try:
-        return build_verified_market_snapshot(symbol, as_of(curr_date, trade_date), look_back_days)
-    except VendorUnavailableError as exc:
-        return vendor_unavailable("get_verified_market_snapshot", exc)
+        return build_verified_market_snapshot(symbol, analysis_date, look_back_days)
+    except VendorUnavailableError:
+        try:
+            return build_vendor_market_snapshot(symbol, analysis_date, look_back_days)
+        except NoMarketDataError as fallback_exc:
+            return no_data_available(fallback_exc)
+        except Exception as fallback_exc:
+            return vendor_unavailable("get_verified_market_snapshot", fallback_exc)
     except NoMarketDataError as exc:
         return no_data_available(exc)
 

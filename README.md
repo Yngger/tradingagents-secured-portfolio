@@ -33,7 +33,7 @@ and a reproducible offline evaluation harness.
 | **Secure API** | FastAPI service (`[api]` extra): hashed constant-time API keys, per-key sliding-window rate limit, pending-job cap, declared + chunked body-size caps, strict validation (path-traversal ticker rejection), owner-scoped jobs with idempotency, security headers on every response, sandboxed report CSP, uniform errors. | `src/tradingagents/api/`, `test_api_security.py`, `docs/architecture/adr/002-secure-api-boundary.md` |
 | **SAST & supply-chain loop** | Triaged 5 Bandit medium findings: switched external XML parsing to `defusedxml`, enforced HTTPS in vendor openers, replaced string-built SQL, reworded one false-positive prompt; added pip-audit annotation wrapper, secret scanner, and fixed 4 dependency findings (soupsieve CVEs + runner setuptools). | `docs/security/security-test-report.md` |
 | **Offline evaluation** | Deterministic paper-portfolio simulator: decisions execute at the next bar open (no lookahead), 10% cap, 5 bps costs, `REVIEW` never traded, metrics for return/CAGR/volatility/Sharpe/drawdown/turnover/hit-rate/benchmark. | `evaluation/paper.py`, `docs/evaluation/`, `test_evaluation_paper.py` |
-| **Verification** | **1,623 offline tests passed** (1 skipped optional extra), **211 tests** for the new modules, **90.25% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
+| **Verification** | **1,643 offline tests passed** (1 skipped optional extra), **241 tests** for the new modules, **88.39% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
 
 ---
 
@@ -212,6 +212,15 @@ three ways around it:
    `eastmoney` resolves symbols through its public search endpoint and computes
    indicators locally from daily bars (plain HTTP API; availability can be
    intermittent from some networks, Twelve Data is the primary source).
+   **Resilience details**: indicator requests use a 400-day warm-up so 200-day
+   averages work when the symbol has enough history; VWMA is computed locally;
+   MACD variants share one cached request; rate limits retry with backoff. When
+   Yahoo's verification snapshot is unavailable, the tool falls back to the
+   configured market-data chain (Twelve Data/Eastmoney) and labels the output as
+   a vendor fallback. `get_fundamentals` derives P/E, P/S, P/B, EV/Sales, FCF
+   yield and earnings yield locally from SEC facts + latest close (latest annual,
+   or latest quarter annualized ×4 run-rate for newly listed companies, never
+   labelled TTM).
    **Alpha Vantage** also works: the adapter falls back from premium
    `TIME_SERIES_DAILY_ADJUSTED` to free `TIME_SERIES_DAILY`; `NEWS_SENTIMENT`
    is premium, and free checks are limited to ~25 requests/day.
@@ -253,7 +262,7 @@ src/tradingagents/
   dataflows/       vendor routing; HTTPS/XXE hardening applied
   memory/          decision log, reflection, settlement
 src/cli/           "tradingagents" CLI (upstream)
-test/offline/      1,623 deterministic tests (upstream 1,399 + 224 new)
+test/offline/      1,643 deterministic tests (upstream 1,399 + 244 new)
 test/live/         integration tests (real key, skipped by default)
 docs/requirements/ 14 requirements (FR/GRD/SEC/QA/OBS) + JSON schema
 docs/architecture/ architecture overview + ADR 001–006

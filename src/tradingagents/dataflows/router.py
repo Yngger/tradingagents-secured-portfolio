@@ -17,6 +17,9 @@ from tradingagents.dataflows.vendors.alpha_vantage import (
     get_news as get_alpha_vantage_news,
     get_stock as get_alpha_vantage_stock,
 )
+from tradingagents.dataflows.vendors.derived_fundamentals import (
+    get_fundamentals as get_sec_edgar_derived_fundamentals,
+)
 from tradingagents.dataflows.vendors.eastmoney import (
     get_indicator as get_eastmoney_indicator,
     get_stock as get_eastmoney_stock,
@@ -120,6 +123,7 @@ VENDOR_METHODS = {
     # fundamental_data
     "get_fundamentals": {
         "alpha_vantage": get_alpha_vantage_fundamentals,
+        "sec_edgar": get_sec_edgar_derived_fundamentals,
         "yfinance": get_yfinance_fundamentals,
     },
     "get_balance_sheet": {
