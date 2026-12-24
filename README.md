@@ -33,7 +33,7 @@ and a reproducible offline evaluation harness.
 | **Secure API** | FastAPI service (`[api]` extra): hashed constant-time API keys, per-key sliding-window rate limit, pending-job cap, declared + chunked body-size caps, strict validation (path-traversal ticker rejection), owner-scoped jobs with idempotency, security headers on every response, sandboxed report CSP, uniform errors. | `src/tradingagents/api/`, `test_api_security.py`, `docs/architecture/adr/002-secure-api-boundary.md` |
 | **SAST & supply-chain loop** | Triaged 5 Bandit medium findings: switched external XML parsing to `defusedxml`, enforced HTTPS in vendor openers, replaced string-built SQL, reworded one false-positive prompt; added pip-audit annotation wrapper, secret scanner, and fixed 4 dependency findings (soupsieve CVEs + runner setuptools). | `docs/security/security-test-report.md` |
 | **Offline evaluation** | Deterministic paper-portfolio simulator: decisions execute at the next bar open (no lookahead), 10% cap, 5 bps costs, `REVIEW` never traded, metrics for return/CAGR/volatility/Sharpe/drawdown/turnover/hit-rate/benchmark. | `evaluation/paper.py`, `docs/evaluation/`, `test_evaluation_paper.py` |
-| **Verification** | **1,610 offline tests passed** (1 skipped optional extra), **211 tests** for the new modules, **90.80% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
+| **Verification** | **1,623 offline tests passed** (1 skipped optional extra), **211 tests** for the new modules, **90.25% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
 
 ---
 
@@ -147,6 +147,24 @@ Reports: [`docs/security/security-test-report.md`](docs/security/security-test-r
 
 ---
 
+## Data sources and keys
+
+| Data | Vendor | Key | Notes |
+|---|---|---|---|
+| Prices & indicators | Twelve Data | `TWELVE_DATA_API_KEY` | Free ~800 req/day, ~8/min; primary recommendation |
+| Prices & indicators | Eastmoney | none | Keyless fallback for US stocks/ETFs; local indicators; availability varies |
+| Prices & indicators | Alpha Vantage | `ALPHA_VANTAGE_API_KEY` | Free ~25 req/day; free daily-series fallback implemented; news endpoint premium |
+| Prices & indicators | Yahoo Finance | none | IP rate-limited (429/403) from this network |
+| Company filings/fundamentals | SEC EDGAR | none | Point-in-time statements; used first in `fundamental_data`; US companies only |
+| Macro | FRED | `FRED_API_KEY` | Free key: <https://fredaccount.stlouisfed.org/apikeys>; set in `.env` |
+| Prediction markets | Polymarket | none | Current odds only |
+
+For a US stock (for example `AAPL`, `KO`, `TSLA`) use analysts
+`market,fundamentals`: market data comes from Twelve Data → Eastmoney, while
+fundamentals come from SEC EDGAR statements. For an ETF such as `SPY`, use
+`market` (corporate statements do not exist for an ETF trust) or add an
+ETF/index data source. News still needs Yahoo (proxy) or a paid news vendor.
+
 ## Live verification (real DeepSeek API + SEC EDGAR)
 
 Three real end-to-end runs were executed on `NVDA / 2026-11-19` with
@@ -179,14 +197,27 @@ three ways around it:
    export TRADINGAGENTS_FUNDAMENTAL_DATA=sec_edgar,alpha_vantage
    ```
 
-   The adapter tries `TIME_SERIES_DAILY_ADJUSTED` and falls back to the free
-   `TIME_SERIES_DAILY` endpoint when Alpha Vantage reports that the adjusted
-   endpoint is premium. `NEWS_SENTIMENT` is premium on the free plan, so keep
-   `news_data` on yfinance or use a paid Alpha Vantage key; run
-   `market,fundamentals` with a free key. Free tier is rate-limited
-   (≈25 requests/day, 1 req/s), so run one ticker at a time and persist the cache.
-   `TRADINGAGENTS_MACRO_DATA` and `TRADINGAGENTS_PREDICTION_MARKETS` are also
-   overridable.
+   **Twelve Data (recommended primary)** — free key from
+   <https://twelvedata.com/pricing>; ~800 requests/day, ~8/min; supports US
+   stocks/ETFs and the indicators the analysts ask for:
+
+   ```sh
+   export TWELVE_DATA_API_KEY="..."
+   export TRADINGAGENTS_CORE_STOCK_APIS=twelve_data,eastmoney
+   export TRADINGAGENTS_TECHNICAL_INDICATORS=twelve_data,eastmoney
+   export TRADINGAGENTS_FUNDAMENTAL_DATA=sec_edgar,alpha_vantage
+   ```
+
+   **Eastmoney (keyless fallback)** — no API key, US stocks/ETFs:
+   `eastmoney` resolves symbols through its public search endpoint and computes
+   indicators locally from daily bars (plain HTTP API; availability can be
+   intermittent from some networks, Twelve Data is the primary source).
+   **Alpha Vantage** also works: the adapter falls back from premium
+   `TIME_SERIES_DAILY_ADJUSTED` to free `TIME_SERIES_DAILY`; `NEWS_SENTIMENT`
+   is premium, and free checks are limited to ~25 requests/day.
+   `TRADINGAGENTS_MACRO_DATA` (FRED, free key from
+   <https://fredaccount.stlouisfed.org/apikeys>) and
+   `TRADINGAGENTS_PREDICTION_MARKETS` are also overridable.
 2. **Use a proxy/VPN** — if a proxy is available (e.g. Clash on the Windows host
    reachable from WSL), export `HTTPS_PROXY`/`HTTP_PROXY` pointing at it, then
    verify with `curl -I "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?range=5d&interval=1d"`.
@@ -222,7 +253,7 @@ src/tradingagents/
   dataflows/       vendor routing; HTTPS/XXE hardening applied
   memory/          decision log, reflection, settlement
 src/cli/           "tradingagents" CLI (upstream)
-test/offline/      1,610 deterministic tests (upstream 1,399 + 211 new)
+test/offline/      1,623 deterministic tests (upstream 1,399 + 224 new)
 test/live/         integration tests (real key, skipped by default)
 docs/requirements/ 14 requirements (FR/GRD/SEC/QA/OBS) + JSON schema
 docs/architecture/ architecture overview + ADR 001–006

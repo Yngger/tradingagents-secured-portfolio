@@ -6,9 +6,9 @@ Last updated: 2026-12-21.
 
 | Check | Result |
 |---|---|
-| Offline suite | 1,610 passed, 1 skipped (optional `langchain_aws`), 100 subtests passed |
-| New-module coverage (branch) | 90.80% (gate 85%) |
-| New-module tests | 208 passed |
+| Offline suite | 1,623 passed, 1 skipped (optional `langchain_aws`), 100 subtests passed |
+| New-module coverage (branch) | 90.25% (gate 85%) |
+| New-module tests | 221 passed |
 | Ruff (`src/`, `scripts/`) | clean |
 | Bandit (`-ll`) | 0 medium/high findings |
 | Dependency audit | no known vulnerabilities |
@@ -39,8 +39,11 @@ Last updated: 2026-12-21.
 5. Paper-portfolio demo is synthetic and underperforms buy-and-hold by design of
    the 10% cap; real evaluation needs exported decisions and prices.
 6. Yahoo Finance returned HTTP 429/403 from this network; market data now works
-   through Alpha Vantage's free `TIME_SERIES_DAILY` fallback (run4). Alpha
-   Vantage `NEWS_SENTIMENT` is premium on free plans, so the news analyst still
-   needs Yahoo or a paid key. Alpha Vantage free tier is ≈25 requests/day.
+   through Alpha Vantage's free `TIME_SERIES_DAILY` fallback (run4), and two
+   additional adapters exist: **Twelve Data** (free key, tested live with the
+   demo key; recommended primary) and **Eastmoney** (keyless fallback; offline
+   tests cover it, but its endpoint was intermittently reset from this network).
+   Alpha Vantage `NEWS_SENTIMENT` is premium on free plans, so the news analyst
+   still needs Yahoo, a proxy, or a paid key.
 7. Live verification is a 4-run smoke check, not a ten-run Before/After cost
    benchmark; the 8/8/3 defaults still lack a locally re-measured token delta.

@@ -11,7 +11,7 @@ top of an unchanged open-source baseline.
 | 2. Architecture | Requirements; upstream code map | `docs/architecture/architecture.md`; ADRs 001–004 | Every requirement has a touchpoint and verification method |
 | 3. Implementation | Architecture + tests | Guardrail package and graph wiring; sanitisation, redaction, audit, API, evaluation | Offline suite green; ruff clean |
 | 4. Security | Threat model; SAST findings | `docs/security/threat-model.md`; fixed B310/B314/B608 patterns; controls SEC-01..04 | Bandit medium+ = 0; pip-audit clean; secret scan clean; coverage ≥ 85% |
-| 5. Verification | All requirements | `test/offline/` (1,610 passed, 1 skipped); 4 CI jobs | Schema + Offline + Static + Security green |
+| 5. Verification | All requirements | `test/offline/` (1,623 passed, 1 skipped); 4 CI jobs | Schema + Offline + Static + Security green |
 | 6. Release | Evidence; demo; docs | `docs/evaluation/results/`, README, resume/interview material | Commands reproducible from a clean clone; no secrets |
 
 ## 2. Requirements engineering
