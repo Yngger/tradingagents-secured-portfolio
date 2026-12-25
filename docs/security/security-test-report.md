@@ -12,7 +12,7 @@ Local evidence environment: Linux (WSL2), Python 3.14.4, pytest 9.2.0, Bandit
 | Dependency audit | `python scripts/dependency_audit.py` (uses `pip-audit --skip-editable -f json`) | **PASS** — no known vulnerabilities |
 | Secret scan | `python scripts/secret_scan.py` | **PASS** — 0 possible credentials |
 | New-module test suite | `pytest test/offline/test_structured_debate.py test/offline/test_cost_and_usage.py test/offline/test_guardrails.py test/offline/test_security_*.py test/offline/test_api_security.py test/offline/test_evaluation_paper.py test/offline/test_vendors_twelvedata_eastmoney.py` | **PASS** — 241 tests |
-| Coverage gate | `--cov=tradingagents.debate --cov=tradingagents.telemetry --cov=tradingagents.guardrails --cov=tradingagents.security --cov=tradingagents.api --cov=tradingagents.evaluation --cov=tradingagents.dataflows.vendors.twelvedata --cov=tradingagents.dataflows.vendors.eastmoney --cov-branch --cov-fail-under=85` | **PASS** — **88.39%** combined branch coverage |
+| Coverage gate | `--cov=tradingagents.debate --cov=tradingagents.telemetry --cov=tradingagents.guardrails --cov=tradingagents.security --cov=tradingagents.api --cov=tradingagents.evaluation --cov=tradingagents.dataflows.vendors.twelvedata --cov=tradingagents.dataflows.vendors.eastmoney --cov-branch --cov-fail-under=85` | **PASS** — **88.51%** combined branch coverage |
 | Offline regression | `pytest test/offline -q` | **PASS** — **1,643 passed, 1 skipped** (optional `langchain_aws`) |
 | Lint | `ruff check src/ scripts/` | **PASS** |
 | Schema validation | `python scripts/validate_requirements.py` | **PASS** — 14 requirements |

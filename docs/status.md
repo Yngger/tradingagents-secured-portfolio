@@ -7,7 +7,7 @@ Last updated: 2026-12-21.
 | Check | Result |
 |---|---|
 | Offline suite | 1,643 passed, 1 skipped (optional `langchain_aws`), 100 subtests passed |
-| New-module coverage (branch) | 88.39% (gate 85%) |
+| New-module coverage (branch) | 88.51% (gate 85%) |
 | New-module tests | 241 passed |
 | Ruff (`src/`, `scripts/`) | clean |
 | Bandit (`-ll`) | 0 medium/high findings |

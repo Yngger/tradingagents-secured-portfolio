@@ -207,21 +207,21 @@ def _max_drawdown(equity: list[float]) -> float:
     return worst
 
 
-def _annualised_stats(equity: list[float]) -> tuple[float, float, float | None, float | None, float | None]:
+def _annualised_stats(equity: list[float]) -> tuple[float, float, float | None, float | None]:
     periods = len(equity) - 1
     if periods <= 0:
-        return 0.0, 0.0, None, None, None
+        return 0.0, 0.0, None, None
     total_return = equity[-1] / equity[0] - 1.0
     returns = [equity[i] / equity[i - 1] - 1.0 for i in range(1, len(equity)) if equity[i - 1] > 0]
     if not returns:
-        return total_return, 0.0, None, None, None
+        return total_return, 0.0, None, None
     mean_daily = statistics.fmean(returns)
     std_daily = statistics.stdev(returns) if len(returns) > 1 else 0.0
     volatility = std_daily * math.sqrt(252)
     sharpe = (mean_daily / std_daily * math.sqrt(252)) if std_daily > 0 else None
     growth = equity[-1] / equity[0]
     cagr = (growth ** (252 / periods) - 1.0) if growth > 0 else None
-    return total_return, volatility, sharpe, cagr, None
+    return total_return, volatility, sharpe, cagr
 
 
 def simulate_paper_portfolio(
@@ -334,8 +334,7 @@ def simulate_paper_portfolio(
         equity_curve.append((bar.date, cash + units * bar.close))
 
     equities = [value for _day, value in equity_curve]
-    total_return, volatility, sharpe, cagr, _ = _annualised_stats([initial_capital] + equities)
-    # _annualised_stats expects the starting capital as the first point.
+    total_return, volatility, sharpe, cagr = _annualised_stats([initial_capital] + equities)
     max_drawdown = _max_drawdown([initial_capital] + equities)
     calmar = (cagr / max_drawdown) if (cagr is not None and max_drawdown > 0) else None
     benchmark_return = bars[-1].close / bars[0].open - 1.0

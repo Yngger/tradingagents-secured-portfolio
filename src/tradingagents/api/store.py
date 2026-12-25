@@ -44,7 +44,6 @@ class JobRecord:
     owner: str
     status: JobStatus
     request: AnalysisRequest
-    request_fingerprint: str
     created_at: datetime
     updated_at: datetime
     result: RunnerResult | None = None
@@ -92,7 +91,6 @@ class JobStore:
                 owner=owner,
                 status=JobStatus.queued,
                 request=request,
-                request_fingerprint=fingerprint,
                 created_at=now,
                 updated_at=now,
             )

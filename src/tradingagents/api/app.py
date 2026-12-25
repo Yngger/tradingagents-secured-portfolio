@@ -29,7 +29,6 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -441,26 +440,6 @@ def create_app(
             headers={"X-Request-ID": request_id},
         )
 
-    @app.exception_handler(Exception)
-    async def unhandled_exception_handler(request: Request, exc: Exception):
-        request_id = _get_request_id(request)
-        logger.error(
-            "unhandled error on %s: %s",
-            request.url.path,
-            redact(f"{type(exc).__name__}: {exc}")[:500],
-        )
-        return JSONResponse(
-            status_code=500,
-            content={
-                "error": {
-                    "code": "internal_error",
-                    "message": "internal server error",
-                    "request_id": request_id,
-                }
-            },
-            headers={"X-Request-ID": request_id},
-        )
-
     @app.get("/healthz", tags=["system"])
     def healthz() -> dict:
         return {"status": "ok", "service": "tradingagents-api", "version": __version__}
@@ -595,7 +574,3 @@ def create_app(
         hsts=settings.is_production,
     )
     return app
-
-
-def default_report_path() -> Path:  # pragma: no cover - convenience for callers
-    return Path.cwd() / "complete_report.html"

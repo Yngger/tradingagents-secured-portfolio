@@ -17,12 +17,7 @@ from stockstats import wrap
 
 from tradingagents.dataflows.errors import NoMarketDataError, VendorUnavailableError
 from tradingagents.dataflows.vendors.yahoo.common import price_text
-
-DEFAULT_SNAPSHOT_INDICATORS: tuple[str, ...] = (
-    "close_10_ema", "close_50_sma", "close_200_sma",
-    "rsi", "boll", "boll_ub", "boll_lb",
-    "macd", "macds", "macdh", "atr",
-)
+from tradingagents.dataflows.vendors.yahoo.snapshot import DEFAULT_SNAPSHOT_INDICATORS
 
 
 def _fmt(value) -> str:
@@ -63,14 +58,13 @@ def _parse_frame(text: str, symbol: str, as_of_date: str) -> pd.DataFrame:
     except Exception as exc:
         raise VendorUnavailableError(f"snapshot fallback CSV is unreadable: {exc}") from None
     rename = {str(col).lower(): str(col) for col in frame.columns}
-    required = ["timestamp", "open", "high", "low", "close", "volume"]
-    if "timestamp" not in rename and "date" in rename:
-        rename["timestamp"] = rename["date"]
-    missing = [name for name in required if name not in rename and not (name == "timestamp" and "date" in rename)]
-    if missing:
-        raise VendorUnavailableError(f"snapshot fallback CSV missing columns: {missing}")
-    out = pd.DataFrame()
     date_col = rename.get("timestamp") or rename.get("date")
+    missing = [name for name in ("open", "high", "low", "close", "volume") if name not in rename]
+    if date_col is None or missing:
+        raise VendorUnavailableError(
+            f"snapshot fallback CSV missing columns: {(['date'] if date_col is None else []) + missing}"
+        )
+    out = pd.DataFrame()
     out["Date"] = pd.to_datetime(frame[date_col], errors="coerce")
     for name in ("open", "high", "low", "close", "volume"):
         out[name.capitalize()] = pd.to_numeric(frame[rename[name]], errors="coerce")

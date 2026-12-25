@@ -37,7 +37,6 @@ RULE_VERSION = "guardrail-v1"
 CHECK_RATING = "rating"
 CHECK_SIZING = "position_size"
 CHECK_DATE = "trade_date"
-CHECK_ORDER = (CHECK_RATING, CHECK_SIZING, CHECK_DATE)
 
 # Stable reason identifiers so logs and tests can match without parsing prose.
 PASS_RATING = "canonical_rating"
