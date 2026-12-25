@@ -1,88 +1,97 @@
-# TradingAgents — Guarded & Hardened Edition
+# TradingAgents — extended edition
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 
-A multi-agent stock-analysis system improved and hardened end to end: a
-structured Osborn-style research debate with structural convergence, bounded
-cost levers and per-call token metering, a deterministic guardrail gate in
-front of LLM decisions, prompt-injection sanitisation for untrusted market text,
-a secure HTTP API with authentication / rate limiting / tamper-evident audit,
-and a reproducible offline evaluation harness.
+This is my extended version of [TauricResearch/TradingAgents](https://github.com/TauricResearch/TradingAgents).
+Upstream is vendored unchanged in the first commit of this repo. Everything on
+top of it is mine: a structured bull/bear debate, cost limits and token usage
+tracking, a deterministic check before a decision is published, input
+sanitisation and an audit log, a small FastAPI service, and a paper-portfolio
+evaluator. I also added an offline test suite for all of it and wired it into CI.
 
-> **Scope and authorship.** The third-party [TauricResearch/TradingAgents](https://github.com/TauricResearch/TradingAgents)
-> baseline (commit `9fa1196`, Apache-2.0) is vendored unchanged in the first
-> commit — it provides the multi-agent graph, CLI, vendor routing and regression
-> suite. **Every change and addition on top of that baseline in this repository
-> was designed and written by me** (see [`BASELINE.md`](BASELINE.md) for the
-> baseline record): the guardrail package and graph wiring, security controls,
-> HTTP API, paper-portfolio evaluator, tests, CI gates and all documentation.
+It is still a research/engineering project, not trading software. Nothing here
+is investment advice.
 
 ---
 
-## Highlights
+## What I changed, and why
 
-| Area | What I built | Evidence |
-|---|---|---|
-| **Structured debate** | Bull/bear researchers follow Osborn's rules and emit idea cards (claim/evidence/stance/uncertainty); deterministic parser drops malformed cards; convergence is structural (both sides' non-empty stance signatures unchanged across consecutive rounds); Research Manager gets a card digest and records `termination_reason` / `convergence_rounds`. | `src/tradingagents/debate/`, researcher/manager changes, `test_structured_debate.py`, ADR 005 |
-| **Cost control & metering** | Default levers `max_tool_rounds=8`, `news_article_limit=8`, three global news queries (env-overridable, invalid values fail loudly); per-call token metering callback with per-agent aggregation attached to graph runs, exposed in `final_state["usage"]` and API job results. | `default_config.py`, `src/tradingagents/telemetry/`, `test_cost_and_usage.py`, ADR 006 |
-| **Decision guardrails** | Stdlib-only, zero-LLM deterministic gate: canonical rating check (5 tradeable tiers; `REVIEW` / out-of-enum / non-string vetoed), position-size parser with 10% cap and fail-closed ambiguity handling, trade-date validation. Wired as the final graph node `Portfolio Manager → Guardrail Gate → END`. | `src/tradingagents/guardrails/`, `test/offline/test_guardrails.py`, `docs/architecture/adr/001-guardrail-gate.md` |
-| **Prompt-injection defense** | Untrusted news/global-news/insider text is NFKC-normalised, stripped of invisible/bidi characters, dangerous HTML and 13 instruction patterns neutralised, length-capped and data-delimited before reaching the model. Benign text stays byte-identical. | `security/sanitize.py`, wired in `agents/tools.py`, `test_security_sanitize.py` |
-| **Secret handling & audit** | Pattern + sensitive-key redaction before any log/audit/error write; append-only SHA-256 hash-chained audit log (`0600`, `flock`, `fsync`), `/readyz` fails on tamper. | `security/redact.py`, `security/audit.py`, `test_security_redact.py`, `test_security_audit.py` |
-| **Secure API** | FastAPI service (`[api]` extra): hashed constant-time API keys, per-key sliding-window rate limit, pending-job cap, declared + chunked body-size caps, strict validation (path-traversal ticker rejection), owner-scoped jobs with idempotency, security headers on every response, sandboxed report CSP, uniform errors. | `src/tradingagents/api/`, `test_api_security.py`, `docs/architecture/adr/002-secure-api-boundary.md` |
-| **SAST & supply-chain loop** | Triaged 5 Bandit medium findings: switched external XML parsing to `defusedxml`, enforced HTTPS in vendor openers, replaced string-built SQL, reworded one false-positive prompt; added pip-audit annotation wrapper, secret scanner, and fixed 4 dependency findings (soupsieve CVEs + runner setuptools). | `docs/security/security-test-report.md` |
-| **Offline evaluation** | Deterministic paper-portfolio simulator: decisions execute at the next bar open (no lookahead), 10% cap, 5 bps costs, `REVIEW` never traded, metrics for return/CAGR/volatility/Sharpe/drawdown/turnover/hit-rate/benchmark. | `evaluation/paper.py`, `docs/evaluation/`, `test_evaluation_paper.py` |
-| **Verification** | **1,643 offline tests passed** (1 skipped optional extra), **241 tests** for the new modules, **88.51% branch coverage** on those modules (gate 85%), 4 CI jobs: Schema, Offline, Static, Security. | `.github/workflows/ci.yml`, `docs/testing/test-strategy.md` |
+Upstream already gives you the whole multi-agent pipeline (analysts → research
+debate → trader → risk debate → portfolio manager). My changes are mostly about
+making that pipeline easier to trust, cheaper to run and easier to inspect:
 
----
+- **Structured debate.** The bull and bear now write short "idea cards"
+  (`claim`, `evidence`, `stance`, `uncertainty`) under Osborn's brainstorming
+  rules, followed by their normal argument. A small parser checks the cards and
+  drops anything malformed. The debate can stop early when both sides stop
+  changing their stance signatures; otherwise it stops at the round cap. The
+  reason (`converged` or `max_rounds`) is recorded in state.
+- **Cost limits and token metering.** Defaults are now 8 tool rounds, 8 ticker
+  articles and 3 global news queries (overridable by env vars; invalid values
+  fail loudly). Every LLM call is metered by a callback, grouped by agent, and
+  attached to the final state and API result as `usage`.
+- **A guardrail before publication.** The portfolio manager's output is only a
+  proposal. A stdlib-only node checks the rating (five canonical tiers;
+  `REVIEW`/unknown/missing fails closed), the stated position size (one
+  percentage, max 10%, no leverage/ambiguity) and the trade date. Any failure
+  publishes `REVIEW`. It sits between the portfolio manager and `END`.
+- **Untrusted text stays untrusted.** News, global-news and insider text is
+  normalised, stripped of invisible characters, dangerous HTML and known
+  instruction patterns before it reaches the model. Normal text is left
+  unchanged.
+- **Smaller secrets/audit surface.** Logs, errors and audit events go through
+  redaction. Audit lines form a SHA-256 hash chain; `/readyz` verifies it.
+- **A safer HTTP API.** The same graph can be run through a FastAPI service
+  with hashed API keys, per-key rate limits, request-size limits, strict input
+  validation, owner-scoped jobs, idempotency keys, security headers and a
+  sandboxed report page.
+- **A way to score a rating sequence.** `evaluation/paper.py` simulates a small
+  long-only book: decisions fill at the next bar's open (no lookahead), costs
+  are charged, `REVIEW` is never traded, and it reports return, drawdown,
+  Sharpe, turnover and hit rate against buy-and-hold.
 
-## Architecture
-
-```mermaid
-flowchart LR
-    subgraph Clients
-        CLI[CLI / Python]
-        HTTP[API client]
-    end
-    HTTP -->|X-API-Key, rate-limited| API[FastAPI service]
-    API -->|background job| G[TradingAgents graph]
-    CLI --> G
-    G -->|tool calls| T[Analyst tools]
-    T -->|sanitised external text| S[security.sanitize]
-    T -->|HTTPS / defused XML| V[Market, news, social, filing vendors]
-    G --> PM[Portfolio Manager<br/>proposal]
-    PM --> DG[Guardrail Gate<br/>GRD-01 rating · GRD-02 sizing · GRD-03 date]
-    DG -->|tradeable| OUT[Reports · memory log · API result]
-    DG -->|vetoed| REV[REVIEW]
-    G --> U2[telemetry: per-call usage -> final_state usage]
-    API --> A[(hash-chained audit.jsonl)]
-    API --> M[/metrics/]
-    PP[Paper-portfolio evaluator] --> R[Evaluation report]
-```
-
-- System design: [`docs/architecture/architecture.md`](docs/architecture/architecture.md)
-- Decision records: ADRs [001](docs/architecture/adr/001-guardrail-gate.md) (guardrail gate), [002](docs/architecture/adr/002-secure-api-boundary.md) (API boundary), [003](docs/architecture/adr/003-audit-and-redaction.md) (audit & redaction), [004](docs/architecture/adr/004-paper-portfolio-evaluation.md) (evaluation), [005](docs/architecture/adr/005-structured-debate.md) (structured debate), [006](docs/architecture/adr/006-cost-levers-and-token-metering.md) (cost & metering)
-- Threat model: [`docs/security/threat-model.md`](docs/security/threat-model.md)
+I wrote everything above from scratch. The only upstream files I edited are the
+hooks needed to wire it in; they are listed in [`BASELINE.md`](BASELINE.md).
 
 ---
 
 ## Quick start
 
-Requires Python ≥ 3.11.
+Needs Python 3.11+.
 
 ```sh
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev,api]"          # core + tests + linters + API extra
-cp .env.example .env                 # provider keys only when running real analyses
+pip install -e ".[dev,api]"
+cp .env.example .env          # add keys only when you want real analyses
 
-pytest test/offline -q               # offline gate: no network, no keys
+pytest test/offline -q        # no network, no keys needed
 ```
 
-### Run the secure API (demo mode, no LLM/vendor calls)
+### CLI
 
 ```sh
-export TRADINGAGENTS_API_KEYS="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')"
+tradingagents
+```
+
+Or pass everything on the command line:
+
+```sh
+python3 -m cli.main \
+  --ticker NVDA --date 2026-12-23 \
+  --analysts market,fundamentals \
+  --save --show --html
+```
+
+Reports are written under `~/.tradingagents/logs/<TICKER>/<date>/reports/`
+during a run; the complete report and HTML page are saved to the path printed
+at the end (`✓ Report saved to: ...`).
+
+### API (demo mode, no LLM calls)
+
+```sh
+export TRADINGAGENTS_API_KEYS="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
 export TRADINGAGENTS_AUDIT_LOG_PATH="./audit.jsonl"
 tradingagents-api --demo --port 8000
 ```
@@ -101,149 +110,137 @@ curl -s http://127.0.0.1:8000/api/v1/analyses/<job-id>/report -H "X-API-Key: $KE
 curl -s http://127.0.0.1:8000/metrics -H "X-API-Key: $KEY"
 ```
 
-Without `--demo`, the service runs the real `TradingAgentsGraph` (needs provider
-keys and vendor network access). Settings are documented in `.env.example` and
-`api/config.py`.
+Without `--demo` it runs the real graph, so you need a model key and a working
+data vendor. `/healthz` and `/readyz` are public; everything else needs
+`X-API-Key`. In production mode `/docs` and `/openapi.json` are disabled and
+HSTS is added.
 
-### CLI
-
-```sh
-tradingagents                        # interactive multi-agent analysis
-```
-
-### Reproducible evaluation
+### Paper-portfolio evaluator
 
 ```sh
 python scripts/run_evaluation.py --demo --bars 252 --seed 42
 ```
 
-Latest synthetic demo (`docs/evaluation/results/`): 252 bars, 41 trades,
-2 `REVIEW` decisions blocked, Sharpe 1.34, max drawdown 0.72%, total return
-+1.76% vs buy-and-hold +47.94% (a 10% position cap leaves most capital in cash —
-the synthetic demo validates the simulator and is **not** evidence of LLM alpha).
-Real runs use `--prices prices.csv --decisions decisions.json`.
-
----
-
-## Security posture
-
-| Control | Implementation |
-|---|---|
-| Structured debate (FR-01..02) | `debate/cards.py`; researcher/manager nodes; structural convergence requires non-empty signatures | 
-| Cost & metering (FR-03..04) | `default_config.py` 8/8/3 levers + env validation; `telemetry/usage.py` callback; `final_state["usage"]` and API result |
-| Guardrails (GRD-01..03) | `guardrails/gate.py` + `guardrails/node.py`; final graph node; stdlib-only; fail-closed |
-| Input sanitisation (SEC-01) | `security/sanitize.py`, wired at news / global-news / insider tool boundaries |
-| Secret redaction (SEC-02) | `security/redact.py`; audit and error paths never echo raw keys or token-shaped strings |
-| Tamper-evident audit (SEC-02) | `security/audit.py`; JSONL SHA-256 chain, `0600`, `flock`; `/readyz` verifies |
-| API hardening (SEC-03) | `api/app.py`, `api/config.py`, `api/store.py`, `api/schemas.py`; OWASP API Top 10 mapping in report |
-| Scanner hardening (SEC-04) | HTTPS-only vendor URLs, `defusedxml` for feeds, literal SQL; Bandit medium+ = 0, pip-audit clean, secret scan clean |
-| Reproducible QA (QA-01) | Network blocked for all non-integration tests; new-module branch coverage gate ≥ 85% |
-| Paper evaluation (QA-02) | `evaluation/paper.py` — no lookahead, costs, cap, `REVIEW` blocked |
-| Observability (OBS-01) | Request IDs, Prometheus-style `/metrics`, readiness audit check |
-
-Reports: [`docs/security/security-test-report.md`](docs/security/security-test-report.md) ·
-[`docs/testing/test-strategy.md`](docs/testing/test-strategy.md) ·
-[`docs/process/sdlc.md`](docs/process/sdlc.md)
+The synthetic demo (252 bars, 41 trades, 2 `REVIEW` blocked) produces Sharpe
+1.34, max drawdown 0.72% and +1.76% return vs +47.94% for buy-and-hold. That
+underperformance is mostly the 10% position cap leaving cash idle in a rising
+synthetic market. It checks the simulator, not the model's alpha. For real
+data use `--prices prices.csv --decisions decisions.json`.
 
 ---
 
 ## Data sources and keys
 
+Yahoo Finance rate-limited this machine's IP (429/403), so I added two more
+market-data routes and made the snapshot tool fall back when Yahoo is
+unavailable.
+
 | Data | Vendor | Key | Notes |
 |---|---|---|---|
-| Prices & indicators | Twelve Data | `TWELVE_DATA_API_KEY` | Free ~800 req/day, ~8/min; primary recommendation |
-| Prices & indicators | Eastmoney | none | Keyless fallback for US stocks/ETFs; local indicators; availability varies |
-| Prices & indicators | Alpha Vantage | `ALPHA_VANTAGE_API_KEY` | Free ~25 req/day; free daily-series fallback implemented; news endpoint premium |
-| Prices & indicators | Yahoo Finance | none | IP rate-limited (429/403) from this network |
-| Company filings/fundamentals | SEC EDGAR | none | Point-in-time statements; used first in `fundamental_data`; US companies only |
-| Macro | FRED | `FRED_API_KEY` | Free key: <https://fredaccount.stlouisfed.org/apikeys>; set in `.env` |
+| Prices & indicators | Twelve Data | `TWELVE_DATA_API_KEY` | Free plan ~800 req/day, ~8/min; primary source |
+| Prices & indicators | Eastmoney | none | Keyless US stock/ETF fallback; indicator values computed locally; endpoint availability varies |
+| Prices & indicators | Alpha Vantage | `ALPHA_VANTAGE_API_KEY` | Free plan ~25 req/day; free daily-series fallback; news endpoint is premium |
+| Prices & indicators | Yahoo Finance | none | Blocked from my network, works through your own proxy/VPN |
+| Company filings | SEC EDGAR | none (set `SEC_EDGAR_USER_AGENT`) | Point-in-time statements; US filers only |
+| Valuations | derived locally | none | SEC annual facts (or latest quarter ×4 run-rate for new listings) + latest close |
+| Macro | FRED | `FRED_API_KEY` | Free key: <https://fredaccount.stlouisfed.org/apikeys> |
 | Prediction markets | Polymarket | none | Current odds only |
 
-For a US stock (for example `AAPL`, `KO`, `TSLA`) use analysts
-`market,fundamentals`: market data comes from Twelve Data → Eastmoney, while
-fundamentals come from SEC EDGAR statements. For an ETF such as `SPY`, use
-`market` (corporate statements do not exist for an ETF trust) or add an
-ETF/index data source. News still needs Yahoo (proxy) or a paid news vendor.
+Suggested `.env`:
 
-## Live verification (real DeepSeek API + SEC EDGAR)
+```sh
+TWELVE_DATA_API_KEY=...
+TRADINGAGENTS_LLM_PROVIDER=deepseek
+TRADINGAGENTS_QUICK_THINK_LLM=deepseek-flash
+TRADINGAGENTS_DEEP_THINK_LLM=deepseek-flash
+TRADINGAGENTS_TEMPERATURE=0.0
+TRADINGAGENTS_MAX_TOKENS=4096
+TRADINGAGENTS_CORE_STOCK_APIS=twelve_data,eastmoney
+TRADINGAGENTS_TECHNICAL_INDICATORS=twelve_data,eastmoney
+TRADINGAGENTS_FUNDAMENTAL_DATA=sec_edgar,alpha_vantage
+```
 
-Three real end-to-end runs were executed on `NVDA / 2026-11-19` with
-`deepseek-flash` (temperature 0.0, max 4096 output tokens), using the
-fundamentals analyst and real SEC EDGAR filings. Yahoo Finance was rate-limited
-(HTTP 429) from this network, so price/news tools degraded to explicit
-`DATA_UNAVAILABLE`; the LLM pipeline, SEC data path, guardrail, usage meter,
-secure API, report and audit chain were exercised for real.
+Vendor chains are tried in the order written. If Twelve Data is missing or
+rate-limited, the router tries Eastmoney; if SEC EDGAR cannot serve a company
+profile, the local derived-fundamentals adapter handles the valuation ratios
+before Alpha Vantage is ever needed.
 
-| Run | Entry | Result | Usage |
+A few implementation details worth knowing:
+
+- Twelve Data indicator requests use a fixed 400-day warm-up, so 200-day averages
+  work when the symbol has enough history (SPCX, listed June 2026, does not yet).
+- VWMA is computed locally from close/volume. `macd`/`macds`/`macdh` share one
+  cached response, and rate limits retry with backoff.
+- When Yahoo's verification snapshot fails, it is rebuilt from the configured
+  market chain and labelled `(vendor fallback)`.
+- Fundamentals ratios (P/E, P/S, P/B, EV/Sales, FCF yield, earnings yield) are
+  derived from SEC facts + the latest close. Annual data is preferred; if a
+  newly listed company has only 10-Qs, the latest quarter is annualised ×4 and
+  marked as run-rate, never as TTM.
+
+For a US stock use `--analysts market,fundamentals`. For an ETF like `SPY` use
+`--analysts market` only — an ETF trust has no corporate statements. News and
+insider data still need Yahoo (proxy) or a paid vendor.
+
+### Avoiding a Yahoo 429
+
+If you have a proxy or VPN, point WSL at it before running:
+
+```sh
+HOST_IP=$(ip route show default | awk '{print $3}')
+export HTTPS_PROXY="http://$HOST_IP:7890"
+export HTTP_PROXY="$HTTPS_PROXY"
+export ALL_PROXY="$HTTPS_PROXY"
+export NO_PROXY="localhost,127.0.0.1"
+curl -I "https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=5d&interval=1d"
+```
+
+Enable "Allow LAN" (and the firewall rule) on the Windows proxy. If the curl
+test returns 200, set `TRADINGAGENTS_NEWS_DATA=yfinance` and Yahoo snapshot/news
+come back automatically. Otherwise leave the Twelve Data/Eastmoney/SEC setup
+as is; it does not depend on Yahoo.
+
+---
+
+## What I actually ran
+
+Real DeepSeek runs used `deepseek-flash`, temperature 0.0, max 4096 output
+tokens. Yahoo was unavailable on this network, so the first three runs used the
+fundamentals analyst with SEC EDGAR; the fourth used Alpha Vantage free daily
+data + SEC EDGAR.
+
+| Run | Entry point | Result | Usage |
 |---|---|---|---|
-| run1 | `scripts/live_verify.py` (direct graph) | 8 Osborn cards (4 bull / 4 bear), debate `max_rounds`; guardrail `REVIEW` (real summary raised `sizing_ambiguous`) → parser fixed | 10 calls · 109,288 tokens · 217 s |
-| run2 | secure API job | succeeded, per-agent usage captured; guardrail `REVIEW` from quoted `"allocation"` false match → regex fixed | 11 calls · 110,699 tokens |
-| run3 | secure API job | succeeded, **published `Overweight`, `guard_passed=true`**, report under `sandbox` CSP, no-key `/metrics` → 401, audit chain valid | 11 calls · **119,636 tokens** |
-| run4 | direct graph, `market,fundamentals` via Alpha Vantage free key + SEC EDGAR | real OHLCV/indicators + filings; 8 cards; post-fix offline gate check passes `Overweight` 2.5% | 19 calls · 233,503 tokens · 413 s |
+| run1 | `scripts/live_verify.py`, direct graph | 8 idea cards; guardrail blocked to `REVIEW` because the summary mixed a 5% size with a 10% cap / 2-3% scenario weights → parser fixed | 10 calls, 109,288 tokens, 217 s |
+| run2 | secure API job | succeeded; guardrail blocked because quoted `"allocation"` near `25%` matched the explicit-size regex → regex fixed | 11 calls, 110,699 tokens |
+| run3 | secure API job | succeeded, published `Overweight` with `guard_passed=true`; sandbox CSP on report; no-key `/metrics` → 401; audit chain valid | 11 calls, 119,636 tokens |
+| run4 | direct graph, Alpha Vantage + SEC EDGAR, `market,fundamentals` | 8 cards, real OHLCV/indicators + filings; decimal `2.5%` size exposed a dot-splitting bug → fixed and re-checked | 19 calls, 233,503 tokens, 413 s |
 
-### If Yahoo Finance returns HTTP 429/403
+A later SPCX run (`2026-12-24`) exposed the data problems that led to the vendor
+fixes above: Yahoo snapshot failed, Alpha profile/valuation was premium, and
+Twelve Data's 200-SMA request was too short; Bollinger/VWMA calls were hit by
+the 8/min burst limit while Eastmoney was resetting connections. After the
+fixes, live vendor checks succeeded for the snapshot fallback, derived SPCX
+fundamentals, VWMA, and AAPL's 200-SMA. SPCX's 200-SMA remains unavailable until
+it has ~200 trading days of history, which the report now states plainly.
 
-Yahoo rate-limits shared egress IPs (common from WSL/cloud/NAT). The project has
-three ways around it:
+Evidence is under `docs/evidence/live/`. These are smoke/verification runs, not
+a ten-run Before/After cost benchmark; I don't claim a measured token reduction
+for the 8/8/3 defaults.
 
-1. **Switch vendors (recommended)** — set an Alpha Vantage key and route price,
-   indicator and news categories there; no code change needed:
+---
 
-   ```sh
-   export ALPHA_VANTAGE_API_KEY="..."
-   export TRADINGAGENTS_CORE_STOCK_APIS=alpha_vantage
-   export TRADINGAGENTS_TECHNICAL_INDICATORS=alpha_vantage
-   # keep point-in-time filings on SEC EDGAR first:
-   export TRADINGAGENTS_FUNDAMENTAL_DATA=sec_edgar,alpha_vantage
-   ```
+## Known limits
 
-   **Twelve Data (recommended primary)** — free key from
-   <https://twelvedata.com/pricing>; ~800 requests/day, ~8/min; supports US
-   stocks/ETFs and the indicators the analysts ask for:
-
-   ```sh
-   export TWELVE_DATA_API_KEY="..."
-   export TRADINGAGENTS_CORE_STOCK_APIS=twelve_data,eastmoney
-   export TRADINGAGENTS_TECHNICAL_INDICATORS=twelve_data,eastmoney
-   export TRADINGAGENTS_FUNDAMENTAL_DATA=sec_edgar,alpha_vantage
-   ```
-
-   **Eastmoney (keyless fallback)** — no API key, US stocks/ETFs:
-   `eastmoney` resolves symbols through its public search endpoint and computes
-   indicators locally from daily bars (plain HTTP API; availability can be
-   intermittent from some networks, Twelve Data is the primary source).
-   **Resilience details**: indicator requests use a 400-day warm-up so 200-day
-   averages work when the symbol has enough history; VWMA is computed locally;
-   MACD variants share one cached request; rate limits retry with backoff. When
-   Yahoo's verification snapshot is unavailable, the tool falls back to the
-   configured market-data chain (Twelve Data/Eastmoney) and labels the output as
-   a vendor fallback. `get_fundamentals` derives P/E, P/S, P/B, EV/Sales, FCF
-   yield and earnings yield locally from SEC facts + latest close (latest annual,
-   or latest quarter annualized ×4 run-rate for newly listed companies, never
-   labelled TTM).
-   **Alpha Vantage** also works: the adapter falls back from premium
-   `TIME_SERIES_DAILY_ADJUSTED` to free `TIME_SERIES_DAILY`; `NEWS_SENTIMENT`
-   is premium, and free checks are limited to ~25 requests/day.
-   `TRADINGAGENTS_MACRO_DATA` (FRED, free key from
-   <https://fredaccount.stlouisfed.org/apikeys>) and
-   `TRADINGAGENTS_PREDICTION_MARKETS` are also overridable.
-2. **Use a proxy/VPN** — if a proxy is available (e.g. Clash on the Windows host
-   reachable from WSL), export `HTTPS_PROXY`/`HTTP_PROXY` pointing at it, then
-   verify with `curl -I "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?range=5d&interval=1d"`.
-   Yahoo's 429 is IP-based, so changing the egress IP is the direct fix.
-3. **Wait / reuse cache** — the block usually lifts after a cool-down; the
-   project caches OHLCV under `TRADINGAGENTS_CACHE_DIR` (default
-   `~/.tradingagents/cache`), so repeated runs don't re-fetch the same range.
-   `scripts/live_verify.py` uses a temporary cache by default; set
-   `TRADINGAGENTS_CACHE_DIR` or use the API service for persistent caching.
-
-The live smoke run used option 4 — the fundamentals analyst with real SEC EDGAR
-filings — which needs no Yahoo access.
-
-Evidence: `docs/evidence/live/{run1_initial,run2_api,run3_api,run4_alpha}/` and
-`docs/testing/test-strategy.md` §6. Both parser bugs found by real runs now have
-offline regression tests (`test_guardrails.py`, 74 tests). This is a live smoke
-verification; the ten-run Before/After cost benchmark has **not** been re-run.
+- News and insider transactions still need Yahoo (proxy) or a paid vendor; with
+  the free setup they degrade to `DATA_UNAVAILABLE` and the report says so.
+- SPCX does not have 200 trading days yet, so 200-day indicators are unavailable.
+- Rate limits, job state and the job store are in-process. Multi-replica use
+  would need a shared store/limiter.
+- The audit chain detects edits/deletes/reorders, but has no external anchor.
+- Prompt-injection detection is pattern-based; the guardrail is the last line
+  of defence for decision integrity.
+- The synthetic evaluation is not evidence of alpha.
 
 ---
 
@@ -251,51 +248,38 @@ verification; the ten-run Before/After cost benchmark has **not** been re-run.
 
 ```
 src/tradingagents/
-  debate/          Osborn idea cards + structural convergence           ← my code
-  telemetry/       per-call token metering callback                     ← my code
-  guardrails/      deterministic gate + graph node                      ← my code
-  security/        sanitize · redact · hash-chained audit               ← my code
-  api/             hardened FastAPI service (optional [api] extra)      ← my code
-  evaluation/      paper-portfolio simulator + metrics                  ← my code
-  graph/           LangGraph wiring (guardrail node added at the end)
-  agents/          upstream agents + sanitisation and prompt hooks
-  dataflows/       vendor routing; HTTPS/XXE hardening applied
-  memory/          decision log, reflection, settlement
-src/cli/           "tradingagents" CLI (upstream)
-test/offline/      1,643 deterministic tests (upstream 1,399 + 244 new)
-test/live/         integration tests (real key, skipped by default)
-docs/requirements/ 14 requirements (FR/GRD/SEC/QA/OBS) + JSON schema
-docs/architecture/ architecture overview + ADR 001–006
-docs/security/     threat model + security test report
-docs/process/      SDLC and traceability
-docs/testing/      test strategy and measured results
-docs/evaluation/   methodology + reproducible synthetic results
-scripts/           requirement validator, secret scan, dependency audit, evaluation runner
+  debate/          idea cards + structural convergence
+  telemetry/       per-call token meter
+  guardrails/      deterministic gate + graph node
+  security/        sanitise, redact, hash-chained audit
+  api/             FastAPI service (optional [api] extra)
+  evaluation/      paper-portfolio simulator
+  dataflows/       vendor routing + Twelve Data/Eastmoney/derived fundamentals
+  graph/ agents/   upstream pipeline with my hooks
+src/cli/           upstream CLI
+test/offline/      1,643 tests (1,399 upstream + 244 added)
+docs/              requirements, architecture/ADRs, security, testing, evaluation
+scripts/           validators, secret scan, dependency audit, live run, evaluation
 ```
-
----
 
 ## Tests and CI
 
 ```sh
-pytest test/offline -q                 # full offline gate
-ruff check src/ scripts/               # static analysis
+pytest test/offline -q
+ruff check src/ scripts/
 python -m bandit -r src/tradingagents -ll -q
-python scripts/dependency_audit.py     # pip-audit with CI annotations
+python scripts/dependency_audit.py
 python scripts/secret_scan.py
 python scripts/validate_requirements.py
 ```
 
-GitHub Actions runs four jobs on every push/PR to `main`:
-**Schema Gate**, **Offline Test Gate**, **Static Analysis Gate**, and
-**Security Gate** (Bandit, pip-audit, secret scan, guardrails/security/API/evaluation
-coverage ≥ 85%).
+Current state: **1,643 passed, 1 skipped**; 241 new-module tests at **88.51%**
+branch coverage; Bandit medium+ = 0; pip-audit clean; secret scan clean.
+GitHub Actions runs four jobs: Schema, Offline Test, Static Analysis and
+Security (Bandit + pip-audit + secret scan + coverage gate).
 
----
-
-## Attribution and license
+## Credits
 
 Upstream baseline: [TauricResearch/TradingAgents](https://github.com/TauricResearch/TradingAgents)
-at commit `9fa1196fffbcfd9de5146d2dd2869df84ab99838` (see `BASELINE.md`).
-Licensed under the Apache License 2.0 (`LICENSE`), inherited from upstream.
-This is an engineering project, not investment advice.
+at commit `9fa1196fffbcfd9de5146d2dd2869df84ab99838` (Apache-2.0; see
+[`BASELINE.md`](BASELINE.md)). Licensed under Apache-2.0 (`LICENSE`).
