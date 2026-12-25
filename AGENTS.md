@@ -28,7 +28,6 @@ docs/security/                 threat model + security test report
 docs/process/                  SDLC and traceability
 docs/testing/                  test strategy and measured results
 docs/evaluation/               methodology + synthetic results
-docs/career/                   resume bullets and interview guide
 scripts/                       validator, secret scan, dependency audit, evaluation
 ```
 
